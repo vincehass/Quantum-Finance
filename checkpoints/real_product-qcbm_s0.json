@@ -1,0 +1,121 @@
+{
+ "prior": "product-qcbm",
+ "seed": 0,
+ "regime": "real",
+ "gradient": "ideal",
+ "test": {
+  "energy_score": 3.092800335297171,
+  "energy_score_shuffled": 3.0929319457081306,
+  "energy_score_no_change": 4.101625442504883,
+  "variogram": 1.7476515769958496,
+  "variogram_shuffled": 1.7418936491012573,
+  "joint_bits": 4.3493079328289275,
+  "joint_bits_shuffled": 4.388248712865727,
+  "spread_ratio": 1.06124746799469,
+  "drift_mse_ratio": 1.0238165855407715,
+  "drift_corr": 0.13282827650096377,
+  "corr_error": 0.2608252465724945
+ },
+ "val": {
+  "energy_score": 2.8076398005737393,
+  "energy_score_shuffled": 2.8073137576535943,
+  "energy_score_no_change": 3.7056493759155273,
+  "variogram": 1.7779990434646606,
+  "variogram_shuffled": 1.7741402387619019,
+  "joint_bits": 4.308219640586781,
+  "joint_bits_shuffled": 4.289967606859818,
+  "spread_ratio": 1.1292463541030884,
+  "drift_mse_ratio": 1.02985417842865,
+  "drift_corr": 0.1205903608103202,
+  "corr_error": 0.2551289498806
+ },
+ "calibration": {
+  "slope": 0.3741503059864044,
+  "se": 0.07416677095839846,
+  "shrink": 0.2258167640696075
+ },
+ "readout_loss": 0.18118605017662048,
+ "prior_params": 4610,
+ "seconds": 398.89359998703003,
+ "history": [
+  {
+   "step": 0,
+   "energy": 0.0,
+   "reg": 3.7523436546325684,
+   "sec": 0.0
+  },
+  {
+   "step": 250,
+   "energy": 0.4584265947341919,
+   "reg": 1.2477564811706543,
+   "sec": 27.5
+  },
+  {
+   "step": 500,
+   "energy": 0.4365781843662262,
+   "reg": 1.3476994037628174,
+   "sec": 113.0
+  },
+  {
+   "step": 750,
+   "energy": 0.4582476317882538,
+   "reg": 1.1485246419906616,
+   "sec": 190.0
+  },
+  {
+   "step": 1000,
+   "energy": 0.4596119225025177,
+   "reg": 1.2114806175231934,
+   "sec": 269.6
+  },
+  {
+   "step": 1250,
+   "energy": 0.45382070541381836,
+   "reg": 0.9117985963821411,
+   "sec": 339.0
+  },
+  {
+   "step": 1499,
+   "energy": 0.45010092854499817,
+   "reg": 1.073714017868042,
+   "sec": 387.3
+  }
+ ],
+ "config": {
+  "model": {
+   "prior": "product-qcbm",
+   "markets": 4,
+   "bits": 3,
+   "layers": 4,
+   "d_market": 8,
+   "hidden": 64,
+   "local_codes": true,
+   "window": 16
+  },
+  "train": {
+   "steps": 1500,
+   "batch": 256,
+   "K": 16,
+   "K_prior": 64,
+   "warm_encoder": 200,
+   "warm_prior": 200,
+   "lr_encoder": 0.0003,
+   "lr_encoder_late": 0.0001,
+   "lr": 0.001,
+   "lr_prior": 0.005,
+   "pair_weight": 0.0,
+   "near_fraction": 0.5,
+   "lam_reg": 0.6666666666666666,
+   "beta": 0.5,
+   "readout_steps": 3000,
+   "readout_lr": 0.002,
+   "seed": 0,
+   "gradient": "ideal",
+   "shots": 512,
+   "shift_obs": 8,
+   "shift_coords": 12,
+   "readout_flip": 0.0,
+   "log_every": 250
+  }
+ }
+}

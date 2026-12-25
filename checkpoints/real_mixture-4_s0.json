@@ -1,0 +1,121 @@
+{
+ "prior": "mixture-4",
+ "seed": 0,
+ "regime": "real",
+ "gradient": "ideal",
+ "test": {
+  "energy_score": 3.1066398494249703,
+  "energy_score_shuffled": 3.1075296863305324,
+  "energy_score_no_change": 4.101625442504883,
+  "variogram": 1.6752369403839111,
+  "variogram_shuffled": 1.7144209146499634,
+  "joint_bits": 4.040732779328054,
+  "joint_bits_shuffled": 4.301402016658409,
+  "spread_ratio": 0.9369608759880066,
+  "drift_mse_ratio": 1.0115551948547363,
+  "drift_corr": 0.14594898555411737,
+  "corr_error": 0.1639380306005478
+ },
+ "val": {
+  "energy_score": 2.8027521947741425,
+  "energy_score_shuffled": 2.8051991101462566,
+  "energy_score_no_change": 3.7056493759155273,
+  "variogram": 1.6206063032150269,
+  "variogram_shuffled": 1.7062805891036987,
+  "joint_bits": 3.976704261192533,
+  "joint_bits_shuffled": 4.316491190213658,
+  "spread_ratio": 1.0074692964553833,
+  "drift_mse_ratio": 1.0303857326507568,
+  "drift_corr": 0.1165092118067776,
+  "corr_error": 0.16250532865524292
+ },
+ "calibration": {
+  "slope": 0.3492484986782074,
+  "se": 0.07342516175749193,
+  "shrink": 0.20239817516322353
+ },
+ "readout_loss": 0.18054793775081635,
+ "prior_params": 4746,
+ "seconds": 216.2895004749298,
+ "history": [
+  {
+   "step": 0,
+   "energy": 0.0,
+   "reg": 3.7609200477600098,
+   "sec": 0.0
+  },
+  {
+   "step": 250,
+   "energy": 0.44729965925216675,
+   "reg": 1.2771236896514893,
+   "sec": 14.5
+  },
+  {
+   "step": 500,
+   "energy": 0.43018028140068054,
+   "reg": 1.3092949390411377,
+   "sec": 64.9
+  },
+  {
+   "step": 750,
+   "energy": 0.4485982656478882,
+   "reg": 1.1158636808395386,
+   "sec": 99.7
+  },
+  {
+   "step": 1000,
+   "energy": 0.44993481040000916,
+   "reg": 1.1919525861740112,
+   "sec": 132.9
+  },
+  {
+   "step": 1250,
+   "energy": 0.44656434655189514,
+   "reg": 0.9763437509536743,
+   "sec": 167.6
+  },
+  {
+   "step": 1499,
+   "energy": 0.4389611482620239,
+   "reg": 1.029895544052124,
+   "sec": 200.7
+  }
+ ],
+ "config": {
+  "model": {
+   "prior": "mixture-4",
+   "markets": 4,
+   "bits": 3,
+   "layers": 4,
+   "d_market": 8,
+   "hidden": 64,
+   "local_codes": true,
+   "window": 16
+  },
+  "train": {
+   "steps": 1500,
+   "batch": 256,
+   "K": 16,
+   "K_prior": 64,
+   "warm_encoder": 200,
+   "warm_prior": 200,
+   "lr_encoder": 0.0003,
+   "lr_encoder_late": 0.0001,
+   "lr": 0.001,
+   "lr_prior": 0.005,
+   "pair_weight": 0.0,
+   "near_fraction": 0.5,
+   "lam_reg": 0.6666666666666666,
+   "beta": 0.5,
+   "readout_steps": 3000,
+   "readout_lr": 0.002,
+   "seed": 0,
+   "gradient": "ideal",
+   "shots": 512,
+   "shift_obs": 8,
+   "shift_coords": 12,
+   "readout_flip": 0.0,
+   "log_every": 250
+  }
+ }
+}

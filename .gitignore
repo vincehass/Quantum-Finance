@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# QPM
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+ui/dist/
+.pytest_cache/
+data_store/
+.env
+*.log
+runs/
+/data/
+*.egg-info/
