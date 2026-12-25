@@ -39,7 +39,7 @@ def main():
     p.add_argument("--if-market", type=int, default=0)
     p.add_argument("--live", action="store_true")
     p.add_argument("--tag")
-    p.add_argument("--runs", default="runs")
+    p.add_argument("--runs", default="checkpoints")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
     hub = Hub()

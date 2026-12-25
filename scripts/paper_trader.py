@@ -52,7 +52,7 @@ def main():
     p.add_argument("--prior", default="entangled-qcbm")
     p.add_argument("--trained-on", default="lagged")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--runs", default="runs")
+    p.add_argument("--runs", default="checkpoints")
     p.add_argument("--solver", default="exact")
     p.add_argument("--cash", type=float, default=10_000)
     p.add_argument("--bars", type=int, default=600)

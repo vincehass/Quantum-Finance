@@ -69,7 +69,7 @@ tr.pick { cursor: pointer; } tr.pick:hover { background: var(--raise); }
 .mid { height: 24px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; border: 1px solid var(--line); border-width: 1px 0; color: var(--hi); }
 .imb { height: 6px; display: flex; gap: 2px; } .imb i { background: var(--up); } .imb i + i { background: var(--down); }
 .tip { position: fixed; z-index: 900; pointer-events: none; background: var(--bg2); border: 1px solid var(--dim); padding: 5px 8px; font-size: 11px; white-space: pre; }
-.form { display: grid; grid-template-columns: 92px 1fr; gap: 5px 8px; padding: 8px; align-items: center; } .form label { color: var(--dim); } .form input, .form select { width: 100%; }
+.form { display: grid; grid-template-columns: 108px 1fr; gap: 5px 8px; padding: 8px; align-items: center; } .form label { color: var(--dim); } .form input, .form select { width: 100%; }
 .form input[type="range"] { padding: 0; accent-color: var(--am); } .form .val { color: var(--hi); }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); border-bottom: 1px solid var(--line); } .kv div { padding: 5px 8px; border-right: 1px solid var(--line); } .kv small { display: block; color: var(--dim); font-size: 10px; } .kv b { font-weight: 500; font-size: 13px; }
 .send { height: 28px; font-weight: 700; } .send.buy { background: var(--up); color: #000; } .send.sell { background: var(--down); color: #000; }

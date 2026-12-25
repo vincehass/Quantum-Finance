@@ -42,6 +42,7 @@ class Hub:
         self.metas: dict[str, MarketMeta] = {}
         self.books: dict[str, Book] = {}
         self.trades: deque[dict] = deque(maxlen=2000)
+        self.trade_count = 0
         self.bars: dict[str, deque] = {}
         self._volume: dict[str, float] = {}
         self.dirty: set[str] = set()          # markets with a new book since last drain
@@ -70,7 +71,8 @@ class Hub:
         self.status["last_event"] = time.time()
 
     def on_trade(self, market_id: str, price: float, size: float, side: str, ts: float) -> None:
-        self.trades.append({"market_id": market_id, "price": price, "size": size, "side": side, "ts": ts})
+        self.trade_count += 1
+        self.trades.append({"seq": self.trade_count, "market_id": market_id, "price": price, "size": size, "side": side, "ts": ts})
         self._volume[market_id] = self._volume.get(market_id, 0.0) + size
         if market_id in self.metas:
             self.metas[market_id].volume += size

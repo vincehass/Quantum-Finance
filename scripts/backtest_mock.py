@@ -37,7 +37,7 @@ def main():
     p.add_argument("--solver", default="exact", choices=[*SOLVERS, "qsw"])
     p.add_argument("--cash", type=float, default=10_000)
     p.add_argument("--shrink", type=float, help="override the calibrated trust in the model's edge")
-    p.add_argument("--runs", default="runs")
+    p.add_argument("--runs", default="checkpoints")
     p.add_argument("--out", default="runs/backtests")
     p.add_argument("--threads", type=int, default=0)
     a = p.parse_args()
@@ -68,7 +68,7 @@ def main():
             r |= {"prior": prior, "seed": seed, "regime": a.regime, "trained_on": a.trained_on,
                   "solver_name": a.solver, "shrink": getattr(fc, "shrink", 1.0)}
             r.pop("fills")
-            (out / f"{a.regime}_{prior}_s{seed}_{a.solver}.json").write_text(json.dumps(r))
+            (out / f"{a.regime}_{prior}_s{seed}_{a.solver}{"" if a.shrink is None else f"_trust{a.shrink:g}"}.json").write_text(json.dumps(r))
             c, g = r["account"], r["forecast"]
             lo, hi = c["pnl_ci"]
             ci = "[" + ", ".join(f"{x * 1e4:+.1f}" for x in g["brier_gain_ci"]) + "]"

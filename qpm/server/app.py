@@ -75,7 +75,7 @@ class State:
         self.hub = Hub()
         self.mode = env("QPM_FEED", "replay")
         self.regime = env("QPM_REGIME", "lagged")
-        self.bank = ModelBank(env("QPM_RUNS", str(ROOT / "runs")), env("QPM_TRAINED_ON", "lagged"))
+        self.bank = ModelBank(env("QPM_RUNS", str(ROOT / "checkpoints")), env("QPM_TRAINED_ON", "lagged"))
         self.feed = None
         self.recorder = None
         if self.mode == "live":
@@ -189,7 +189,7 @@ async def broadcast(msg: dict):
 
 
 async def push_loop():
-    ver, seen, k = -1, 0.0, 0
+    ver, seen, k = -1, 0, 0
     while True:
         await asyncio.sleep(0.25)
         k += 1
@@ -198,8 +198,8 @@ async def push_loop():
             ver = h.version
             await broadcast({"type": "catalogue", **catalogue()})
         dirty, h.dirty = h.dirty, set()
-        fresh = [t for t in h.trades if t["ts"] >= seen][-60:]
-        seen = max((t["ts"] for t in fresh), default=seen) + 1e-6
+        fresh = [t for t in h.trades if t["seq"] > seen][-120:]
+        seen = h.trade_count
         msg = {"type": "tick", "q": {m: quote(m) for m in dirty if m in h.books}, "trades": fresh}
         for ws, want in list(S.clients.items()):
             extra = {"books": [b for m in want["watch"] if m in dirty and (b := ladder(m))]}
@@ -376,14 +376,6 @@ async def portfolio():
     step = max(1, len(a.equity_curve) // 600)
     return {"snapshot": a.snapshot(), "fills": a.fills[-200:], "closed": a.closed[-200:],
             "equity": a.equity_curve[::step] + a.equity_curve[-1:], "scorecard": S.engine.scorecard()}
-
-
-@app.get("/api/benchmark")
-async def benchmark():
-    f = ROOT / "docs" / "benchmark.json"
-    if not f.exists():
-        raise HTTPException(404, "Run scripts/make_report.py first.")
-    return json.loads(f.read_text())
 
 
 @app.post("/api/live")

@@ -1,0 +1,65 @@
+# QPM: Quantum-JEPA terminal for prediction markets
+
+Forecasts groups of linked Polymarket markets with a small quantum prior, sizes positions with QAOA, Q-CHOP or an exact solver, and trades **mock money** in a Bloomberg-style terminal.
+
+**It cannot place a real order.** There is no wallet code, no key is read, and the live adapter refuses every call.
+
+Read [docs/RESULTS.md](docs/RESULTS.md) before trusting any forecast. In short: on synthetic markets the model learns which markets move together, it does not beat the market price, and the calibrated strategy stays in cash.
+
+## Run it
+
+Needs Python 3.11+ and Node 22+. CUDA-Q installs from PyPI on Linux and Apple silicon. Without it everything runs except QAOA and the CUDA-Q sampling backend.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+npm --prefix ui ci && npm --prefix ui run build
+python -m qpm.server.app            # open http://localhost:8000
+```
+
+That starts a synthetic replay using the checkpoints in `checkpoints/`. For real public prices with mock money:
+
+```bash
+QPM_FEED=live QPM_TAG=sports python -m qpm.server.app
+```
+
+A model trained on synthetic data forecasts live prices but is not allowed to trade on them.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `QPM_FEED` | `replay` | `replay` or `live` |
+| `QPM_TAG`, `QPM_EVENTS` | none, `30` | Which live events to follow, and how many |
+| `QPM_REGIME` | `lagged` | Replay with a planted edge, or `null` for none |
+| `QPM_SPEED` | `0.5` | Replay bars per second |
+| `QPM_CASH` | `10000` | Mock bankroll |
+| `QPM_RUNS`, `QPM_TRAINED_ON` | `checkpoints`, `lagged` | Checkpoint folder and prefix |
+| `QPM_CUDAQ_TARGET` | CPU | For example `nvidia` on a GPU machine |
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `scripts/train_qjepa.py` | Train any prior: ideal gradients, or finite-shot parameter shift with `--gradient shift` |
+| `scripts/run_inference.py` | One event: fair prices, joint odds, what-if, rebalance, latency. `--backend cudaq` samples the circuit in CUDA-Q |
+| `scripts/backtest_mock.py` | Mock-money backtest on unseen events, with an oracle check and a no-edge control |
+| `scripts/paper_trader.py` | Automatic mock trading, replay or `--live` |
+| `scripts/record.py` | Record live books, trades, scores and resolutions to Parquet |
+| `scripts/build_dataset.py` | Build a training set from resolved Polymarket events |
+| `scripts/make_report.py` | Rebuild `docs/RESULTS.md` |
+
+## Train on real markets
+
+```bash
+python scripts/build_dataset.py --tag sports --events 2000 --out data/sports.parquet
+python scripts/train_qjepa.py --data data/sports.parquet --prior entangled-qcbm mixture-4 --seeds 0 1 2
+python scripts/backtest_mock.py --data data/sports.parquet --prior entangled-qcbm mixture-4
+QPM_FEED=live QPM_RUNS=runs QPM_TRAINED_ON=sports python -m qpm.server.app
+```
+
+Past order books are not public, so this dataset assumes a 2-cent spread. Leave `scripts/record.py` running to collect real ones.
+
+## Tests
+
+`pytest` covers the simulator against CUDA-Q, the parameter-shift gradient against the exact one, solvers against brute force, cash conservation, look-ahead, the oracle and no-edge controls, the live connector against the SDK's own types, and the gateway's refusals.
+
+How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

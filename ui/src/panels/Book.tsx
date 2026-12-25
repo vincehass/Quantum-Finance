@@ -17,7 +17,7 @@ export function walk(asks: Level[], dollars: number, m: Meta) {
 }
 
 function Side({ name, bids, asks, m }: { name: "YES" | "NO"; bids: Level[]; asks: Level[]; m: Meta }) {
-  const N = 6;
+  const N = 5;
   const a = asks.slice(0, N), b = bids.slice(0, N);
   const max = Math.max(1, ...a.map((x) => x[1]), ...b.map((x) => x[1]));
   const stage = (limit: number) => useStore.setState({ staged: [{ market_id: m.market_id, side: name, action: "BUY", kind: "LIMIT", limit }] });
@@ -74,7 +74,7 @@ export function Book() {
           </div>
           <div className="side" style={{ width: 168 }}>
             <table><thead><tr><th>TAPE</th><th className="r">¢</th><th className="r">SIZE</th></tr></thead>
-              <tbody>{tape.map((t, i) => <tr key={`${t.ts}-${i}`}><td className="dim">{utc(t.ts)}</td><td className={`r ${t.side === "BUY" ? "up" : "down"}`}>{t.side === "BUY" ? "▲" : "▼"} {pct(t.price)}</td><td className="r">{compact(t.size)}</td></tr>)}</tbody></table>
+              <tbody>{tape.map((t) => <tr key={t.seq}><td className="dim">{utc(t.ts)}</td><td className={`r ${t.side === "BUY" ? "up" : "down"}`}>{t.side === "BUY" ? "▲" : "▼"} {pct(t.price)}</td><td className="r">{compact(t.size)}</td></tr>)}</tbody></table>
             {!tape.length && <div className="note">No trades yet.</div>}
           </div>
         </div>

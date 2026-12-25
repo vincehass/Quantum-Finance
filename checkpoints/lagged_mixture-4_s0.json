@@ -1,0 +1,132 @@
+{
+ "prior": "mixture-4",
+ "seed": 0,
+ "regime": "lagged",
+ "gradient": "ideal",
+ "test": {
+  "energy_score": 3.3343872362881704,
+  "energy_score_shuffled": 3.345420209668041,
+  "energy_score_no_change": 4.733935832977295,
+  "variogram": 1.6630290746688843,
+  "variogram_shuffled": 1.8398711681365967,
+  "joint_bits": 3.431950495969337,
+  "joint_bits_shuffled": 3.9446529377100803,
+  "spread_ratio": 1.2477279901504517,
+  "drift_mse_ratio": 1.0229111909866333,
+  "drift_corr": 0.05665525536700025,
+  "corr_error": 0.20063988864421844
+ },
+ "calibration": {
+  "slope": 0.16899582743644714,
+  "se": 0.055920618885413304,
+  "shrink": 0.05715458966562054
+ },
+ "readout_loss": 0.11672259122133255,
+ "prior_params": 4746,
+ "seconds": 199.18986296653748,
+ "history": [
+  {
+   "step": 0,
+   "energy": 0.0,
+   "reg": 17.349882125854492,
+   "sec": 0.0
+  },
+  {
+   "step": 250,
+   "energy": 0.5573706030845642,
+   "reg": 1.1626572608947754,
+   "sec": 6.0
+  },
+  {
+   "step": 500,
+   "energy": 0.48031848669052124,
+   "reg": 1.1013305187225342,
+   "sec": 24.6
+  },
+  {
+   "step": 750,
+   "energy": 0.48413166403770447,
+   "reg": 0.9301114082336426,
+   "sec": 43.4
+  },
+  {
+   "step": 1000,
+   "energy": 0.4813578128814697,
+   "reg": 1.1581699848175049,
+   "sec": 62.0
+  },
+  {
+   "step": 1250,
+   "energy": 0.48348382115364075,
+   "reg": 0.9557135105133057,
+   "sec": 81.6
+  },
+  {
+   "step": 1500,
+   "energy": 0.4765220284461975,
+   "reg": 0.9434806704521179,
+   "sec": 102.0
+  },
+  {
+   "step": 1750,
+   "energy": 0.4855579137802124,
+   "reg": 0.8432402610778809,
+   "sec": 122.0
+  },
+  {
+   "step": 2000,
+   "energy": 0.47183841466903687,
+   "reg": 0.9359520673751831,
+   "sec": 142.5
+  },
+  {
+   "step": 2250,
+   "energy": 0.4875609278678894,
+   "reg": 0.9072389602661133,
+   "sec": 161.2
+  },
+  {
+   "step": 2499,
+   "energy": 0.49128541350364685,
+   "reg": 0.7455810308456421,
+   "sec": 180.3
+  }
+ ],
+ "config": {
+  "model": {
+   "prior": "mixture-4",
+   "markets": 4,
+   "bits": 3,
+   "layers": 4,
+   "d_market": 8,
+   "hidden": 64,
+   "local_codes": true,
+   "window": 16
+  },
+  "train": {
+   "steps": 2500,
+   "batch": 256,
+   "K": 16,
+   "K_prior": 64,
+   "warm_encoder": 200,
+   "warm_prior": 200,
+   "lr_encoder": 0.0003,
+   "lr_encoder_late": 0.0001,
+   "lr": 0.001,
+   "lr_prior": 0.005,
+   "pair_weight": 0.0,
+   "near_fraction": 0.5,
+   "lam_reg": 0.6666666666666666,
+   "beta": 0.5,
+   "readout_steps": 3000,
+   "readout_lr": 0.002,
+   "seed": 0,
+   "gradient": "ideal",
+   "shots": 512,
+   "shift_obs": 8,
+   "shift_coords": 12,
+   "readout_flip": 0.0,
+   "log_every": 250
+  }
+ }
+}

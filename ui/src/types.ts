@@ -16,8 +16,8 @@ export interface Ladder {
   market_id: string; ts: number; last: number | null; imbalance: number;
   bids: Level[]; asks: Level[]; no_bids: Level[]; no_asks: Level[];
 }
-export interface Trade { market_id: string; price: number; size: number; side: "BUY" | "SELL"; ts: number }
-export interface Signal { market_id: string; cluster_id: string; fair: number; raw: number; sd: number; p_up: number }
+export interface Trade { market_id: string; price: number; size: number; side: "BUY" | "SELL"; ts: number; seq: number }
+export interface Signal { market_id: string; cluster_id: string; fair: number; edge: number; raw: number; sd: number; p_up: number }
 export interface Status {
   feed: string; connected: boolean; latency_ms: number | null; dropped: number; rate_limit_warning: boolean; note: string;
   clock: number; mode: "replay" | "live"; regime: string | null; auto: boolean; model: string | null; models: string[];

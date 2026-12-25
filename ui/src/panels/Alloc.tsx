@@ -33,7 +33,7 @@ export function Alloc() {
     if (r) { say(`Mock basket sent: ${r.orders.filter((o) => o.status !== "rejected").length} of ${r.orders.length} accepted.`); setRes(null); }
   };
   const slide = (label: string, v: number, set: (x: number) => void, min: number, max: number, step: number, show: string, tip: string) => (
-    <><label title={tip}>{label}</label><span style={{ display: "flex", gap: 8 }}><input type="range" aria-label={label} min={min} max={max} step={step} value={v} onChange={(e) => set(+e.target.value)} /><span className="val" style={{ width: 96, textAlign: "right" }}>{show}</span></span></>
+    <><label title={tip}>{label}</label><span style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="range" aria-label={label} min={min} max={max} step={step} value={v} onChange={(e) => set(+e.target.value)} /><span className="val" style={{ width: 150, textAlign: "right" }}>{show}</span></span></>
   );
   const held = (id: string, side: string) => account?.positions.find((p) => p.market_id === id && p.side === side)?.cost ?? 0;
   const info = res?.solution?.info;

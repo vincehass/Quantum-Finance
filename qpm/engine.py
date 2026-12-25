@@ -151,7 +151,9 @@ class Engine:
                       ticket_fraction=self.cfg.ticket_fraction if ticket_fraction is None else ticket_fraction)
         if max_market_fraction is not None:
             self.acct.limits.max_market_fraction = max_market_fraction
-        views = [f.view for c, f in self.latest.items() if not clusters or c in clusters]
+        # Forecast again: a stale fair price against a moved book looks like an edge.
+        fresh = [self.forecast(c, steps=1) for c in list(self.latest) if not clusters or c in clusters]
+        views = [f.view for f in fresh if f is not None]
         if trust is not None:
             views = [replace(v, shrink=float(np.clip(trust, 0, 1))) for v in views]
         return plan(views, self.acct, cfg)

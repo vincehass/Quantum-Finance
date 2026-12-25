@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useMemo, useRef, useState } from "react";
 import { useStore } from "../store";
+import type { Signal } from "../types";
 import { Bar, compact, Empty, pct, signed, tone, useLink } from "../ui";
 
 const COLS = "minmax(150px,2fr) 62px 62px 56px 66px 66px 62px 62px 56px 82px";
@@ -11,6 +12,9 @@ const HEAD: [Key | "no", string, string][] = [
   ["fair", "FAIR", "Market price plus the calibrated part of the model's predicted move"], ["edge", "EDGE", "Fair minus mid, cents, before costs"],
   ["sd", "UNC", "Spread of the model's scenarios, cents"], ["p_up", "P(UP)", "Share of sampled scenarios that end above today's price"],
 ];
+/** The forecast is a move from the price it was made at, so carry that move to the current price. */
+export const fairNow = (s: Signal, mid: number) => Math.min(Math.max(mid + s.edge, 0.001), 0.999);
+
 interface Row { id: string; ticker: string; mid: number | null; spread: number | null; volume: number; oi: number; fair: number | null; edge: number | null; sd: number | null; p_up: number | null; dir: number; n: number }
 
 const Line = memo(function Line({ r, top, cur, pick }: { r: Row; top: number; cur: boolean; pick: (id: string) => void }) {
@@ -45,7 +49,7 @@ export function Scan() {
       const text = `${m.ticker} ${m.question} ${m.category} ${c.title}`.toLowerCase();
       if (!words.every((w) => text.includes(w))) continue;
       out.push({ id, ticker: m.ticker, mid: q?.mid ?? null, spread: q?.bid != null && q.ask != null ? q.ask - q.bid : null, volume: m.volume,
-        oi: m.open_interest, fair: s?.fair ?? null, edge: s && q?.mid != null ? s.fair - q.mid : null, sd: s?.sd ?? null, p_up: s?.p_up ?? null, dir: q?.dir ?? 0, n: q?.n ?? 0 });
+        oi: m.open_interest, fair: s && q?.mid != null ? fairNow(s, q.mid) : null, edge: s?.edge ?? null, sd: s?.sd ?? null, p_up: s?.p_up ?? null, dir: q?.dir ?? 0, n: q?.n ?? 0 });
     }
     const sign = sort.up ? 1 : -1;
     return out.sort((a, b) => {

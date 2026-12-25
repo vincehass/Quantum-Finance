@@ -27,7 +27,7 @@ function Chart({ f, base, m, show }: { f: Forecast; base: Forecast | null; m: nu
     };
     const add = (data: LineData[], color: string, width: 1 | 2, style = LineStyle.Solid, title = "") => {
       const s = chart.addSeries(LineSeries, { color, lineWidth: width, lineStyle: style, title, priceLineVisible: false, lastValueVisible: title !== "",
-        crosshairMarkerVisible: title !== "", autoscaleInfoProvider: flat, priceFormat: { type: "price", precision: 1, minMove: 0.1 } });
+        crosshairMarkerVisible: title !== "", autoscaleInfoProvider: flat, priceFormat: { type: "custom", minMove: 0.1, formatter: (v: number) => (v < 0 || v > 100 ? "" : v.toFixed(1)) } });
       s.setData(data);
       return s;
     };

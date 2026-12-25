@@ -4,11 +4,12 @@ import { attempt, useStore } from "../store";
 import type { OpenOrder } from "../types";
 import { Bar, Empty, pct, signed, tone, useLink, usd } from "../ui";
 import { feeOf, walk } from "./Book";
+import { fairNow } from "./Scan";
 
 type Kind = "MARKET" | "GTC" | "POST" | "FOK";
 const KINDS: Record<Kind, [string, string]> = {
-  MARKET: ["MARKET", "Take what is on the book now, up to the size"], GTC: ["LIMIT GTC", "Take up to your price, rest the remainder"],
-  POST: ["POST-ONLY", "Rest on the book and pay no taker fee"], FOK: ["FOK", "Fill all of it at your price or better, or nothing"],
+  MARKET: ["MKT", "Market order. Take what is on the book now, up to the size"], GTC: ["GTC", "Limit order. Take up to your price, rest the remainder"],
+  POST: ["POST", "Rest on the book and pay no taker fee"], FOK: ["FOK", "Fill all of it at your price or better, or nothing"],
 };
 
 export function Exec() {
@@ -16,6 +17,7 @@ export function Exec() {
   const { staged, metas, account, say, setFocus } = useStore();
   const book = useStore((s) => s.ladders[market]);
   const signal = useStore((s) => s.signals[market]);
+  const mid = useStore((s) => s.quotes[market]?.mid);
   const [side, setSide] = useState<"YES" | "NO">("YES");
   const [action, setAction] = useState<"BUY" | "SELL">("BUY");
   const [kind, setKind] = useState<Kind>("MARKET");
@@ -36,7 +38,8 @@ export function Exec() {
   const pos = account?.positions.find((p) => p.market_id === market && p.side === side);
   const n = Number(size), lim = Number(price) / 100, buy = action === "BUY", limit = kind !== "MARKET";
   const asks = side === "YES" ? book?.asks : book?.no_asks, bids = side === "YES" ? book?.bids : book?.no_bids;
-  const fair = signal ? (side === "YES" ? signal.fair : 1 - signal.fair) : null;
+  const yes = signal && mid != null ? fairNow(signal, mid) : null;
+  const fair = yes == null ? null : side === "YES" ? yes : 1 - yes;
   const w = buy && asks && n > 0 ? walk(kind === "MARKET" ? asks : asks.filter((l) => l[0] <= lim + 1e-9), n, m) : null;
   const paid = buy ? (kind === "POST" ? lim || null : w?.all ?? null) : null;
   const top = bids?.[0]?.[0];

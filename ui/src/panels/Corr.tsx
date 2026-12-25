@@ -23,7 +23,7 @@ export function Corr() {
   const key = cluster && stamp ? `${cluster}:${stamp}:${model}` : "";
   const { data: f, error } = useFetch(() => api<Forecast>(`/forecast/${cluster}`), key);
   const active = cond && f?.markets.includes(cond.market) ? cond : null;
-  const { data: w } = useFetch(() => api<WhatIf>("/whatif", { cluster_id: cluster, market: active!.market, direction: active!.dir }),
+  const { data: w } = useFetch(() => api<WhatIf>("/whatif", { cluster_id: f!.cluster_id, market: active!.market, direction: active!.dir }),
     active && key ? `${key}:${active.market}:${active.dir}` : "");
   const head = (
     <Bar panel="CORR" right={<span className="seg">{(Object.keys(MODES) as Mode[]).map((x) => <button key={x} className={mode === x ? "on" : ""} onClick={() => setMode(x)}>{MODES[x][0]}</button>)}</span>}>

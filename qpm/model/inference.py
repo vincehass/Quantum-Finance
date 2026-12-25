@@ -32,7 +32,8 @@ class Forecast:
         v = self.view
         fair, sd = v.fair, v.scenarios.std(0)
         up = (v.scenarios > v.mid).mean(0)
-        return [{"market_id": m, "fair": float(fair[i]), "raw": float(v.scenarios[:, i].mean()), "sd": float(sd[i]),
+        return [{"market_id": m, "fair": float(fair[i]), "edge": float(fair[i] - v.mid[i]),
+                 "raw": float(v.scenarios[:, i].mean()), "sd": float(sd[i]),
                  "p_up": float(up[i])} for i, m in enumerate(self.markets)]
 
     def joint(self, keep: np.ndarray | None = None) -> dict:
