@@ -62,10 +62,41 @@ def asset_ids(market) -> tuple[str, str] | None:
     return None if None in pick else (str(pick[0]), str(pick[1]))
 
 
-def meta_of(event, market, category: str, cluster_id: str, ticker: str, settled: bool = False) -> MarketMeta | None:
+def lead_sides(markets) -> tuple[str, str] | None:
+    """The two team names in moneyline order, or None when there is no moneyline."""
+    for m in markets:
+        if (m.sports.sports_market_type or "").lower() == "moneyline":
+            y, n = m.outcomes.yes.label, m.outcomes.no.label
+            if y and n and y.lower() != "yes":
+                return y, n
+    return None
+
+
+def opposes(market, lead: tuple[str, str] | None) -> bool:
+    """True when the market quotes the moneyline's other team.
+
+    Spreads are listed for the favourite, who may be either team. Without this,
+    the sign of the moneyline-spread correlation is a coin flip between games.
+    """
+    return lead is not None and (market.outcomes.yes.label, market.outcomes.no.label) == lead[::-1]
+
+
+def question_of(market, flip: bool = False) -> str:
+    """The question from the side we quote: 'Spread: Lakers (-7.5)' becomes 'Spread: 76ers (+7.5)'."""
+    q = market.question or ""
+    if flip:
+        q = q.replace(market.outcomes.yes.label, market.outcomes.no.label)
+        q = re.sub(r"\(([+-])(?=\d)", lambda x: "(" + ("+" if x[1] == "-" else "-"), q)
+    return q
+
+
+def meta_of(event, market, category: str, cluster_id: str, ticker: str, settled: bool = False, flip: bool = False) -> MarketMeta | None:
+    """`flip` swaps the two tokens, so that YES is the other side of the same contract."""
     ids = asset_ids(market)
     if ids is None or (not settled and (market.state.closed or market.state.accepting_orders is False)):
         return None
+    ids = ids[::-1] if flip else ids
+    side = market.outcomes.no.label if flip else ""
     t, r = market.trading, market.resolution
     if t.fee_schedule is not None:
         rate, exp = float(t.fee_schedule.rate), float(t.fee_schedule.exponent)
@@ -75,12 +106,12 @@ def meta_of(event, market, category: str, cluster_id: str, ticker: str, settled:
         rate, exp = DEFAULT_TAKER_RATE.get(category, DEFAULT_TAKER_RATE["other"]), 1.0
     status = r.resolution_status if market.version == "v2" else r.uma_resolution_status
     return MarketMeta(
-        market_id=str(market.id), ticker=ticker, question=market.question or ticker, category=category,
+        market_id=str(market.id), ticker=ticker, question=question_of(market, flip) or ticker, category=category,
         cluster_id=cluster_id, yes_asset=ids[0], no_asset=ids[1], protocol=str(market.version or "v1"),
         condition_id=str(market.condition_id or ""), end_ts=_ts(market.state.end_date),
         tick_size=_f(t.minimum_tick_size, 0.01), min_size=_f(t.minimum_order_size, 5.0),
         fee_rate=rate, fee_exponent=exp, neg_risk=bool(market.state.neg_risk),
-        rules=market.description or "", resolution_status=str(getattr(status, "value", status) or ""),
+        rules=(f"YES here is the \"{side}\" outcome.\n" if side else "") + (market.description or ""), resolution_status=str(getattr(status, "value", status) or ""),
         volume=_f(market.metrics.volume_24hr), slug=market.slug or "")
 
 
@@ -115,12 +146,14 @@ def cluster_of(event, taken: set[str], max_markets: int = 8) -> tuple[Cluster, l
     # Markets already near 0 or 1 go last: there is nothing left to forecast.
     settled = lambda m: not 0.02 < _f(m.outcomes.yes.price, 0.5) < 0.98
     ranked = sorted(rank_markets(event.markets, lambda m: _f(m.metrics.volume_24hr)), key=settled)
-    metas, seen = [], set()
+    metas, seen, lead = [], set(), lead_sides(event.markets)
     for m in ranked:
-        code = ticker_of(getattr(m, "group_item_title", None) or m.question or str(m.id), 14)
+        flip = opposes(m, lead)
+        title = question_of(m, True) if flip else getattr(m, "group_item_title", None) or m.question
+        code = ticker_of(title or str(m.id), 14)
         while code in seen:
             code = f"{code[:12]}{len(seen)}"
-        meta = meta_of(event, m, cat, cid, f"{cid}.{code}")
+        meta = meta_of(event, m, cat, cid, f"{cid}.{code}", flip=flip)
         if meta:
             seen.add(code); metas.append(meta)
         if len(metas) == max_markets:

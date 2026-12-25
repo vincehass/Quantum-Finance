@@ -1,5 +1,6 @@
 """The live connector against a fake SDK client that returns real SDK models."""
 import asyncio
+import json
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -51,6 +52,18 @@ def test_event_becomes_a_cluster(event):
 def test_v2_markets_use_position_ids():
     ev = Event.model_validate(raw_event(version="v2"))
     assert asset_ids(ev.markets[0]) == ("210", "250")
+
+
+def test_a_spread_on_the_other_team_is_quoted_from_the_moneyline_side():
+    raw = raw_event(n=3, tag="nba")
+    for m, kind, q, o in zip(raw["markets"], ("moneyline", "spreads", "totals"),
+                             ("76ers vs. Lakers", "Spread: Lakers (-7.5)", "76ers vs. Lakers: O/U 226.5"),
+                             (("76ers", "Lakers"), ("Lakers", "76ers"), ("Over", "Under"))):
+        m.update(sportsMarketType=kind, question=q, groupItemTitle=None, outcomes=json.dumps(o))
+    ml, spread, total = cluster_of(Event.model_validate(raw), set())[1]
+    assert (spread.question, spread.yes_asset, spread.no_asset) == ("Spread: 76ers (+7.5)", "51", "11")
+    assert spread.rules.startswith('YES here is the "76ers" outcome')
+    assert (ml.yes_asset, total.yes_asset) == ("10", "12")        # the others keep their side
 
 
 class Client:

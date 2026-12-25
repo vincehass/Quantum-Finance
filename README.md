@@ -54,13 +54,13 @@ A model trained on synthetic data forecasts live prices but is not allowed to tr
 ## Train on real markets
 
 ```bash
-python scripts/build_dataset.py --tag sports --events 2000 --out data/sports.parquet
-python scripts/train_qjepa.py --data data/sports.parquet --prior entangled-qcbm mixture-4 --seeds 0 1 2
-python scripts/backtest_mock.py --data data/sports.parquet --prior entangled-qcbm mixture-4
-QPM_FEED=live QPM_RUNS=runs QPM_TRAINED_ON=sports python -m qpm.server.app
+for t in nba nhl nfl cfb; do python scripts/build_dataset.py --tag $t --games-only --events 900 --out data/$t.parquet; done
+python scripts/train_qjepa.py --data data/*.parquet --name real --prior entangled-qcbm mixture-4 --seeds 0 1 2
+python scripts/backtest_mock.py --data data/*.parquet --trained-on real --runs runs --prior entangled-qcbm mixture-4
+QPM_FEED=live QPM_RUNS=runs QPM_TRAINED_ON=real python -m qpm.server.app
 ```
 
-Past order books are not public, so this dataset assumes a 2-cent spread. Leave `scripts/record.py` running to collect real ones.
+Polymarket keeps five-minute price history for months but one-minute history for only about two weeks, so real datasets use five-minute bars. Past order books are not public, so they assume a 2-cent spread. Leave `scripts/record.py` running to collect real ones. Markets are picked by final volume, which is a mild look-ahead in the choice of markets, not in prices.
 
 ## Tests
 

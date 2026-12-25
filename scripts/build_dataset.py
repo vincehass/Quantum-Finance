@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from qpm.data.polymarket_source import category_of, meta_of, rank_markets, ticker_of, _f, _ts
+from qpm.data.polymarket_source import category_of, lead_sides, meta_of, opposes, rank_markets, ticker_of, _f, _ts
 from qpm.data.schema import CATEGORIES
 from qpm.data.store import save_episodes
 from qpm.data.synthetic import Episode
@@ -41,15 +41,17 @@ async def episode(client, ev, step, bars, pre, min_volume):
         return None
     cid = f"{ticker_of(ev.slug or ev.title or 'EVENT')}-{ev.id}"
     metas, outcome, raw = [], [], []
+    lead = lead_sides(ev.markets)
     for m in rank_markets(ev.markets, lambda m: _f(m.metrics.volume_num)):
         yes = m.outcomes.yes.price
         if yes is None or float(yes) not in (0.0, 0.5, 1.0) or not m.state.closed_time:
             continue                             # not settled yet
         if _f(m.metrics.volume_num) < min_volume:
             continue                             # its price history would be stale quotes
-        meta = meta_of(ev, m, cat, cid, f"{cid}.{len(metas) + 1}", settled=True)
+        flip = opposes(m, lead)
+        meta = meta_of(ev, m, cat, cid, f"{cid}.{len(metas) + 1}", settled=True, flip=flip)
         if meta:
-            metas.append(meta); outcome.append(float(yes)); raw.append(m)
+            metas.append(meta); outcome.append(1.0 - float(yes) if flip else float(yes)); raw.append(m)
         if len(metas) == M:
             break
     if len(metas) < M:
