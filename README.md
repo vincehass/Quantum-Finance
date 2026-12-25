@@ -1,4 +1,8 @@
-# QPM: Quantum-JEPA terminal for prediction markets
+# Quantum-Finance
+
+Quantum-Finance based on JEPA is explicitly built to learn multimodal, correlated future distributions by sampling n n-bit binary latent actions from a conditional Quantum Circuit Born Machine (QCBM) and training via a sampled energy score plus VISReg regularization.
+
+## QPM terminal for prediction markets
 
 Forecasts groups of linked Polymarket markets with a small quantum prior, sizes positions with QAOA, Q-CHOP or an exact solver, and trades **mock money** in a Bloomberg-style terminal.
 
