@@ -37,6 +37,8 @@ def main():
     p.add_argument("--data-seed", type=int, default=11)
     p.add_argument("--data", nargs="+", help="episodes from build_dataset.py instead of synthetic ones")
     p.add_argument("--name", help="checkpoint prefix for --data")
+    p.add_argument("--init", help="folder of checkpoints to start from, for example ones trained on synthetic markets")
+    p.add_argument("--init-name", default="lagged", help="their prefix")
     p.add_argument("--stride", type=int, default=8)
     p.add_argument("--steps", type=int, default=2500)
     p.add_argument("--batch", type=int, default=256)
@@ -69,6 +71,10 @@ def main():
             tc = TrainConfig(steps=a.steps, batch=a.batch, seed=seed, gradient=a.gradient, shots=a.shots,
                              readout_flip=a.readout_flip, beta=a.beta, pair_weight=a.pair_weight)
             m = WorldModel(mc)
+            if a.init:
+                first = Path(a.init) / f"{a.init_name}_{prior}_s{seed}.pt"
+                first = first if first.exists() else Path(a.init) / f"{a.init_name}_{prior}_s0.pt"
+                m.load_state_dict(WorldModel.load(first)[0].state_dict())
             log = lambda s: print(s, flush=True)
             hist = train_world_model(m, wtr, tc, log)
             readout = train_readout(m, wtr, tc)
