@@ -135,7 +135,10 @@ def _counts_solution(p: Problem, method: str, counts: dict[str, int], t0, **info
     best_e = e[feas].min()
     info |= {"shots": total, "p_feasible": sum(ok.values()) / total,
              "p_optimal": sum(c for i, c in ok.items() if e[i] <= best_e + 1e-9) / total,
-             "p_optimal_uniform": float((e[feas] <= best_e + 1e-9).sum() / feas.sum())}
+             "p_optimal_uniform": float((e[feas] <= best_e + 1e-9).sum() / feas.sum()),
+             # Within 10% of the optimum. Near-ties make p_optimal alone misleading.
+             "p_good": sum(c for i, c in ok.items() if e[i] <= 0.9 * best_e) / total,
+             "p_good_uniform": float((e[feas] <= 0.9 * best_e).sum() / feas.sum())}
     if not ok:
         return _finish(p, method, solve_greedy(p).bits, t0, fallback="greedy", **info)
     return _finish(p, method, _index_bits(min(ok, key=lambda i: e[i]), p.n), t0, **info)
@@ -147,7 +150,7 @@ def solve_qaoa(p: Problem, layers: int = 3, shots: int = 1000, maxiter: int = 15
     cudaq.set_random_seed(seed + 1)
     t0 = time.perf_counter()
     spread = np.abs(np.diag(p.Q)).max() or 1.0
-    Q = penalised(p, penalty if penalty is not None else spread) / spread
+    Q = penalised(p, 3 * spread if penalty is None else penalty) / spread   # 1 x spread lets doubled sizes win
     h, J, _c = qubo_to_ising(Q)
     ij = np.argwhere(np.triu(np.abs(J) > 1e-12, 1))
     pairs, j = ij.ravel().tolist(), J[ij[:, 0], ij[:, 1]].tolist()

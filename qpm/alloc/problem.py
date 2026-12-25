@@ -9,7 +9,7 @@ Exclusivity is the independent-set constraint Q-CHOP was designed around:
 flipping one bit moves between feasible portfolios. A budget written as
 sum(x) = k does not have that property. Its feasible states are two flips
 apart, and Q-CHOP then barely moves in any reasonable runtime. The bankroll
-cap is therefore applied afterwards, by scaling (see `sizing.py`).
+cap is therefore applied afterwards, when orders are cut (`strategy.plan`).
 """
 from __future__ import annotations
 
@@ -69,6 +69,22 @@ def quad(A: np.ndarray, x: np.ndarray) -> np.ndarray:
     return ((x @ A) * x).sum(1)
 
 
+def payoff_covariance(cands: list[Candidate]) -> np.ndarray:
+    """Covariance of $1 payoffs at resolution, not just of prices at the horizon.
+
+    Positions may be held until they settle at 0 or 1, so each one also carries
+    the leftover Bernoulli variance E[p(1-p)]. That part is given the same
+    correlation as the scenarios. Different events are treated as independent.
+    """
+    S = np.stack([c.scenarios for c in cands])
+    cl = np.array([str(c.meta.get("cluster", "")) for c in cands])
+    same = cl[:, None] == cl[None]
+    cov = np.atleast_2d(np.cov(S)) * same
+    sd = np.sqrt(np.maximum(np.diag(cov), 1e-12))
+    left = np.sqrt((S * (1 - S)).mean(1))
+    return cov + cov / np.outer(sd, sd) * np.outer(left, left)
+
+
 def build_problem(cands: list[Candidate], risk_aversion: float = 2.0,
                   ticket_fraction: float = 0.02, sizes: tuple[int, ...] = SIZES) -> Problem:
     """Minimise -(mean profit) + (risk_aversion * ticket_fraction / 2) * variance.
@@ -79,15 +95,15 @@ def build_problem(cands: list[Candidate], risk_aversion: float = 2.0,
     """
     if not cands:
         raise ValueError("no candidates to allocate")
-    mean, dev = [], []
+    mean, w = [], []
     for c in cands:
         if len(c.unit_cost) != len(sizes):
             raise ValueError(f"{c.market}: need one unit cost per size {sizes}")
         for s, cost in zip(sizes, c.unit_cost):
             mean.append(s * (c.fair / cost - 1))
-            dev.append(s * (c.scenarios - c.scenarios.mean()) / cost)
-    R = np.stack(dev)
-    cov = R @ R.T / max(R.shape[1] - 1, 1)
+            w.append(s / cost)
+    w = np.array(w)
+    cov = np.outer(w, w) * np.kron(payoff_covariance(cands), np.ones((len(sizes),) * 2))
     risk = risk_aversion * ticket_fraction
     Q = np.triu(risk * cov, 1) + np.diag(-np.array(mean) + 0.5 * risk * np.diag(cov))
     p = Problem(Q, tuple(sizes), cands)
