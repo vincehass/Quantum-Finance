@@ -43,7 +43,8 @@ def category_of(event) -> str:
 
 def ticker_of(text: str, limit: int = 14) -> str:
     """FED-DECISION-DEC style ticker from a slug."""
-    drop = {"will", "the", "of", "in", "a", "an", "be", "by", "to", "on", "for", "and", "vs"}
+    drop = {"will", "the", "of", "in", "a", "an", "be", "by", "to", "on", "for", "and", "vs", "what", "who",
+            "which", "how", "many", "price", "next", "winner"}
     words = [w for w in re.split(r"[^A-Za-z0-9]+", text.upper()) if w and w.lower() not in drop]
     out = ""
     for w in words:
@@ -83,19 +84,42 @@ def meta_of(event, market, category: str, cluster_id: str, ticker: str, settled:
         volume=_f(market.metrics.volume_24hr), slug=market.slug or "")
 
 
+_ROLES = ("moneyline", "spreads", "totals")
+
+
+def rank_markets(markets, volume) -> list:
+    """Order markets for the model's four slots.
+
+    For a game: main line, spread, total, then the most traded market of another
+    type. Several totals two points apart are nearly one market, so they come
+    after the first of each type. Other events are ordered by volume alone.
+    """
+    by = sorted(markets, key=lambda m: -volume(m))
+    kind = lambda m: (m.sports.sports_market_type or "").lower()
+    first, rest, seen = [], [], set()
+    for m in by:
+        k = kind(m)
+        (rest if not k or k in seen else first).append(m)
+        seen.add(k)
+    first.sort(key=lambda m: (_ROLES.index(kind(m)) if kind(m) in _ROLES else len(_ROLES), -volume(m)))
+    return first + rest
+
+
 def cluster_of(event, taken: set[str], max_markets: int = 8) -> tuple[Cluster, list[MarketMeta]] | None:
-    """One event becomes one cluster. The most traded markets come first."""
+    """One event becomes one cluster. See `rank_markets` for the order."""
     cat = category_of(event)
     base = ticker_of(event.slug or event.title or str(event.id))
     cid, k = base, 2
     while cid in taken:
         cid, k = f"{base}-{k}", k + 1
-    ranked = sorted(event.markets, key=lambda m: -_f(m.metrics.volume_24hr))
+    # Markets already near 0 or 1 go last: there is nothing left to forecast.
+    settled = lambda m: not 0.02 < _f(m.outcomes.yes.price, 0.5) < 0.98
+    ranked = sorted(rank_markets(event.markets, lambda m: _f(m.metrics.volume_24hr)), key=settled)
     metas, seen = [], set()
     for m in ranked:
-        code = ticker_of(getattr(m, "group_item_title", None) or m.question or str(m.id), 10)
+        code = ticker_of(getattr(m, "group_item_title", None) or m.question or str(m.id), 14)
         while code in seen:
-            code = f"{code[:8]}{len(seen)}"
+            code = f"{code[:12]}{len(seen)}"
         meta = meta_of(event, m, cat, cid, f"{cid}.{code}")
         if meta:
             seen.add(code); metas.append(meta)
@@ -188,11 +212,14 @@ class LiveFeed:
         for m in c.markets[:MODEL_MARKETS]:
             pts = []
             async for page in self.client.list_price_history(
-                    asset_id=self.hub.metas[m].yes_asset, start=int(grid[0] - 40 * step), end=now,
+                    asset_id=self.hub.metas[m].yes_asset, start=int(grid[0] - 86400), end=now,
                     bucket_seconds=int(step)):
                 pts += [(p.timestamp.timestamp(), float(p.price)) for p in page.items]
-            if not pts:
-                return
+            if not pts:                      # no trade for a day: hold the current quote
+                b = self.hub.books.get(m)
+                if b is None or b.mid is None:
+                    return
+                pts = [(float(grid[0]), b.mid)]
             t, p = np.array(sorted(pts)).T
             cols.append(p[np.clip(np.searchsorted(t, grid, "right") - 1, 0, len(p) - 1)])   # last known, never future
         mid, zero = np.stack(cols, 1), np.zeros(len(cols))
@@ -319,7 +346,7 @@ class LiveFeed:
                 await self.backfill(cid)
 
     async def run(self) -> None:
-        from polymarket import MarketSpec, SportsSpec
+        from polymarket.streams import MarketSpec, SportsSpec
         if not self.hub.clusters:
             await self.start()
         market = MarketSpec(asset_ids=list(self.by_asset), custom_feature_enabled=True)

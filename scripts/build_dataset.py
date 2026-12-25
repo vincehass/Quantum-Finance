@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Build a training set from resolved Polymarket events. Public data, no key.
 
-  python scripts/build_dataset.py --tag sports --events 500 --out data/sports.parquet
-  python scripts/train_qjepa.py --data data/sports.parquet --prior entangled-qcbm mixture-4
+  python scripts/build_dataset.py --tag nba nhl nfl --games-only --events 800 --out data/games.parquet
+  python scripts/train_qjepa.py --data data/games.parquet --prior entangled-qcbm mixture-4
 
 Past order books are not public, so spread and depth are filled with typical
 values. Use `scripts/record.py` from today on to collect real books.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from qpm.data.polymarket_source import category_of, meta_of, ticker_of, _f, _ts
+from qpm.data.polymarket_source import category_of, meta_of, rank_markets, ticker_of, _f, _ts
 from qpm.data.schema import CATEGORIES
 from qpm.data.store import save_episodes
 from qpm.data.synthetic import Episode
@@ -34,16 +34,18 @@ async def series(client, asset, start, end, step):
     return np.array(sorted(set(pts)))
 
 
-async def episode(client, ev, step, bars):
+async def episode(client, ev, step, bars, min_volume):
     cat = category_of(ev)
     if cat not in CATEGORIES:
         return None
     cid = f"{ticker_of(ev.slug or ev.title or 'EVENT')}-{ev.id}"
     metas, outcome, raw = [], [], []
-    for m in sorted(ev.markets, key=lambda m: -_f(m.metrics.volume_num)):
+    for m in rank_markets(ev.markets, lambda m: _f(m.metrics.volume_num)):
         yes = m.outcomes.yes.price
         if yes is None or float(yes) not in (0.0, 0.5, 1.0) or not m.state.closed_time:
             continue                             # not settled yet
+        if _f(m.metrics.volume_num) < min_volume:
+            continue                             # its price history would be stale quotes
         meta = meta_of(ev, m, cat, cid, f"{cid}.{len(metas) + 1}", settled=True)
         if meta:
             metas.append(meta); outcome.append(float(yes)); raw.append(m)
@@ -53,20 +55,31 @@ async def episode(client, ev, step, bars):
         return None
     # Trading ends when the first of the four closes. Nothing after that is used.
     end = min(_ts(m.state.closed_time) for m in raw)
-    grid = end - step * np.arange(bars, 0, -1)
+    kick = _ts(ev.schedule.start_time)
+    if kick:                                     # a game: from 32 bars before the scheduled start
+        grid = kick + step * np.arange(-32, bars - 32)
+        grid = grid[grid < end]
+    else:
+        grid = end - step * np.arange(bars, 0, -1)
+    if len(grid) < 48:
+        return None
     cols = []
     for meta in metas:
-        s = await series(client, meta.yes_asset, grid[0] - 50 * step, end, step)
-        if len(s) < 10:
+        s = await series(client, meta.yes_asset, grid[0] - 86400, grid[-1] + 1, step)
+        if len(s) < 5:
             return None
         i = np.searchsorted(s[:, 0], grid, "right") - 1
         if i[0] < 0:
             return None                          # the market opened too late for a full window
         cols.append(s[i, 1])
     mid = np.clip(np.stack(cols, 1), 0.001, 0.999)
-    T = len(grid)
-    start_ts = _ts(ev.schedule.start_time)
-    cats = [int(round((start_ts - grid[0]) / step))] if grid[0] < start_ts < end else []
+    # Stop once every market is effectively decided. This uses only prices seen so far.
+    over = np.flatnonzero(((mid > 0.98) | (mid < 0.02)).all(1))
+    T = int(over[0]) if len(over) else len(grid)
+    if T < 48 or np.abs(np.diff(mid[:T], axis=0)).sum() < 0.05:
+        return None                              # decided too early, or it never traded
+    grid, mid = grid[:T], mid[:T]
+    cats = [32] if kick else []
     # The scheduled end is known in advance; the actual close is not.
     sched = max((m.end_ts for m in metas), default=0) or end
     ttr = np.maximum((sched - grid) / step, 0.0)
@@ -78,27 +91,37 @@ async def episode(client, ev, step, bars):
 
 async def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--tag", help="Polymarket tag slug, e.g. sports, politics, fed")
-    p.add_argument("--events", type=int, default=300)
-    p.add_argument("--scan", type=int, default=5000, help="stop after looking at this many events")
-    p.add_argument("--bar-seconds", type=int, default=300)
+    p.add_argument("--tag", nargs="+", default=["nba"], help="tag slugs, e.g. nba nfl nhl politics fed")
+    p.add_argument("--games-only", action="store_true", help="keep only events with a scheduled start time")
+    p.add_argument("--min-volume", type=float, default=2000, help="smallest traded volume for each of the four markets")
+    p.add_argument("--events", type=int, default=300, help="per tag")
+    p.add_argument("--scan", type=int, default=5000, help="per tag, stop after looking at this many events")
+    p.add_argument("--parallel", type=int, default=6)
+    p.add_argument("--bar-seconds", type=int, default=60)
     p.add_argument("--bars", type=int, default=160)
     p.add_argument("--out", default="data/polymarket.parquet")
     a = p.parse_args()
     from polymarket import AsyncPublicClient
-    client, eps, seen, failed = AsyncPublicClient(), [], 0, 0
-    kw = {"closed": True, "version": ["v1", "v2"], "order": "endDate", "ascending": False, "page_size": 100}
-    if a.tag:
-        kw["tag_slug"] = a.tag
-    try:
-        async for page in client.list_events(**kw):
-            for ev in page.items:
-                seen += 1
-                if len(ev.markets) < M:
-                    continue
-                try:
-                    e = await episode(client, ev, a.bar_seconds, a.bars)
-                except Exception as exc:         # noqa: BLE001 - one bad event must not end the run
+    client, eps, seen, failed, ids = AsyncPublicClient(), [], 0, 0, set()
+    kw = {"closed": True, "version": ["v1", "v2"], "order": "endDate", "ascending": False, "page_size": 50}
+    gate = asyncio.Semaphore(a.parallel)
+
+    async def one(ev):
+        async with gate:
+            return await episode(client, ev, a.bar_seconds, a.bars, a.min_volume)
+
+    async def collect(tag):
+        nonlocal seen, failed
+        looked, have = 0, len(eps)
+        async for page in client.list_events(**kw, tag_slug=tag):
+            seen += len(page.items); looked += len(page.items)
+            todo = [ev for ev in page.items if len(ev.markets) >= M and str(ev.id) not in ids
+                    and (ev.schedule.start_time or not a.games_only)]
+            ids.update(str(ev.id) for ev in todo)
+            got = await asyncio.gather(*(one(ev) for ev in todo), return_exceptions=True)
+            for ev, e in zip(todo, got):
+                if isinstance(e, Exception):     # one bad event must not end the run
+                    exc = e
                     failed += 1
                     print(f"skip {ev.slug}: {type(exc).__name__}: {exc}", file=sys.stderr)
                     if failed > 20 and not eps:
@@ -106,9 +129,13 @@ async def main():
                     continue
                 if e:
                     eps.append(e)
-                    print(f"{len(eps)}/{a.events} {e.cluster_id}", flush=True)
-            if len(eps) >= a.events or seen >= a.scan:
+            print(f"{tag}: {len(eps) - have} of {a.events} events, looked at {looked}", flush=True)
+            if len(eps) - have >= a.events or looked >= a.scan:
                 break
+
+    try:
+        for tag in a.tag:
+            await collect(tag)
     finally:
         await client.close()
     if not eps:
