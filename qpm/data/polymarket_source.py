@@ -223,8 +223,11 @@ class LiveFeed:
             t, p = np.array(sorted(pts)).T
             cols.append(p[np.clip(np.searchsorted(t, grid, "right") - 1, 0, len(p) - 1)])   # last known, never future
         mid, zero = np.stack(cols, 1), np.zeros(len(cols))
+        live = [r for r in self.hub.bars[cid] if r[0] > grid[-1]]
+        self.hub.bars[cid].clear()
         for g, row in zip(grid, mid):
             self.hub.push_bar(cid, row, np.full(len(cols), 0.02), zero, zero, float(g))
+        self.hub.bars[cid].extend(live)
 
     # --------------------------------------------------------------- stream
     def _publish(self, asset: str, ts: float) -> None:
@@ -338,19 +341,31 @@ class LiveFeed:
                 self.hub.status["note"] = f"open interest: {type(exc).__name__}"
             await asyncio.sleep(300)
 
+    async def _history(self) -> None:
+        """Load past bars while the stream already runs."""
+        for cid, c in list(self.hub.clusters.items()):
+            if c.forecastable:
+                try:
+                    await self.backfill(cid)
+                except Exception as exc:                   # noqa: BLE001 - live bars will fill in
+                    self.hub.status["note"] = f"history {cid}: {type(exc).__name__}"
+
     async def start(self) -> None:
+        """Everything a single forecast needs, without the stream."""
         await self.discover()
         await self.load_books()
-        for cid, c in self.hub.clusters.items():
-            if c.forecastable:
-                await self.backfill(cid)
+        await self._history()
 
     async def run(self) -> None:
         from polymarket.streams import MarketSpec, SportsSpec
+        load = not any(self.hub.bars.values())
         if not self.hub.clusters:
-            await self.start()
+            await self.discover()
+            await self.load_books()
         market = MarketSpec(asset_ids=list(self.by_asset), custom_feature_enabled=True)
         jobs = [self._stream(market), self._bars(), self._slow()]
+        if load:
+            jobs.append(self._history())
         if self.games:
             jobs.append(self._stream(SportsSpec()))
         try:

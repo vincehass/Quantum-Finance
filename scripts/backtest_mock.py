@@ -31,7 +31,7 @@ def main():
     p.add_argument("--seeds", nargs="+", type=int, default=[0])
     p.add_argument("--regime", default="lagged", help="synthetic regime of the test events: lagged or null")
     p.add_argument("--trained-on", default="lagged", help="checkpoint prefix")
-    p.add_argument("--data", help="episodes from build_dataset.py; only the last 15%% is traded")
+    p.add_argument("--data", nargs="+", help="episodes from build_dataset.py; only the last 15%% is traded")
     p.add_argument("--events", type=int, default=300)
     p.add_argument("--data-seed", type=int, default=2024)
     p.add_argument("--solver", default="exact", choices=[*SOLVERS, "qsw"])
@@ -44,8 +44,8 @@ def main():
     if a.threads:
         torch.set_num_threads(a.threads)
     if a.data:
-        a.regime = a.trained_on = Path(a.data).stem
-        eps = split_episodes(load_episodes(a.data), 0.7, 0.15)[2]
+        a.regime = "real"
+        eps = split_episodes([e for f in a.data for e in load_episodes(f)], 0.7, 0.15)[2]
     else:
         eps = make_dataset(a.events, seed=a.data_seed, efficiency=a.regime)
     out = Path(a.out)

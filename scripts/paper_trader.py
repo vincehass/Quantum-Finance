@@ -63,11 +63,12 @@ def main():
     p.add_argument("--store", default="data_store")
     p.add_argument("--out", default="runs/paper.json")
     a = p.parse_args()
-    hub = Hub()
+    bank = ModelBank(a.runs, a.trained_on, a.seed)
+    hub = Hub(bank.bar_seconds)
     feed = None
     if not a.live:
         feed = ReplayFeed(hub, synthetic_stream(21, a.regime)); feed.prime()
-    eng = Engine(hub, ModelBank(a.runs, a.trained_on, a.seed), a.cash, StrategyConfig(solver=a.solver), steps=1, every=8)
+    eng = Engine(hub, bank, a.cash, StrategyConfig(solver=a.solver), steps=1, every=8)
     if not eng.bank.models:
         raise SystemExit("No checkpoints found. Run scripts/train_qjepa.py first.")
     eng.set_model(a.prior)

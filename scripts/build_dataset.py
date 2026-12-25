@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -34,7 +35,7 @@ async def series(client, asset, start, end, step):
     return np.array(sorted(set(pts)))
 
 
-async def episode(client, ev, step, bars, min_volume):
+async def episode(client, ev, step, bars, pre, min_volume):
     cat = category_of(ev)
     if cat not in CATEGORIES:
         return None
@@ -56,8 +57,8 @@ async def episode(client, ev, step, bars, min_volume):
     # Trading ends when the first of the four closes. Nothing after that is used.
     end = min(_ts(m.state.closed_time) for m in raw)
     kick = _ts(ev.schedule.start_time)
-    if kick:                                     # a game: from 32 bars before the scheduled start
-        grid = kick + step * np.arange(-32, bars - 32)
+    if kick:                                     # a game: from `pre` bars before the scheduled start
+        grid = kick + step * np.arange(-pre, bars - pre)
         grid = grid[grid < end]
     else:
         grid = end - step * np.arange(bars, 0, -1)
@@ -79,7 +80,7 @@ async def episode(client, ev, step, bars, min_volume):
     if T < 48 or np.abs(np.diff(mid[:T], axis=0)).sum() < 0.05:
         return None                              # decided too early, or it never traded
     grid, mid = grid[:T], mid[:T]
-    cats = [32] if kick else []
+    cats = [pre] if kick else []
     # The scheduled end is known in advance; the actual close is not.
     sched = max((m.end_ts for m in metas), default=0) or end
     ttr = np.maximum((sched - grid) / step, 0.0)
@@ -89,6 +90,24 @@ async def episode(client, ev, step, bars, min_volume):
                    ttr, ttc, cats, np.array(outcome), np.ones(M), False, metas, ev.title or cid)
 
 
+async def pages(source, tries=5):
+    """Pages of a listing, retrying when the server fails on a heavy one."""
+    from polymarket.errors import PolymarketError
+    page = None
+    while page is None or page.next_cursor:
+        here = source if page is None else source.from_cursor(page.next_cursor)
+        for k in range(tries):
+            try:
+                page = await here.first_page()
+                break
+            except PolymarketError as exc:
+                if k == tries - 1:
+                    raise
+                print(f"retrying: {exc}", file=sys.stderr)
+                await asyncio.sleep(2 ** k)
+        yield page
+
+
 async def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--tag", nargs="+", default=["nba"], help="tag slugs, e.g. nba nfl nhl politics fed")
@@ -96,24 +115,29 @@ async def main():
     p.add_argument("--min-volume", type=float, default=2000, help="smallest traded volume for each of the four markets")
     p.add_argument("--events", type=int, default=300, help="per tag")
     p.add_argument("--scan", type=int, default=5000, help="per tag, stop after looking at this many events")
+    p.add_argument("--page-size", type=int, default=20, help="one game can carry 500 markets, so keep this small")
     p.add_argument("--parallel", type=int, default=6)
-    p.add_argument("--bar-seconds", type=int, default=60)
-    p.add_argument("--bars", type=int, default=160)
+    p.add_argument("--bar-seconds", type=int, default=300, help="the venue keeps 60 s history for about two weeks only")
+    p.add_argument("--pre", type=int, default=48, help="bars before a scheduled start")
+    p.add_argument("--days", type=int, default=150, help="how far back to look")
+    p.add_argument("--bars", type=int, default=90)
     p.add_argument("--out", default="data/polymarket.parquet")
     a = p.parse_args()
     from polymarket import AsyncPublicClient
     client, eps, seen, failed, ids = AsyncPublicClient(), [], 0, 0, set()
-    kw = {"closed": True, "version": ["v1", "v2"], "order": "endDate", "ascending": False, "page_size": 50}
+    now = datetime.now(timezone.utc)
+    kw = {"closed": True, "version": ["v1", "v2"], "order": "endDate", "ascending": False, "page_size": a.page_size,
+          "end_date_max": now, "end_date_min": now - timedelta(days=a.days)}      # skip season-long markets
     gate = asyncio.Semaphore(a.parallel)
 
     async def one(ev):
         async with gate:
-            return await episode(client, ev, a.bar_seconds, a.bars, a.min_volume)
+            return await episode(client, ev, a.bar_seconds, a.bars, a.pre, a.min_volume)
 
     async def collect(tag):
         nonlocal seen, failed
         looked, have = 0, len(eps)
-        async for page in client.list_events(**kw, tag_slug=tag):
+        async for page in pages(client.list_events(**kw, tag_slug=tag)):
             seen += len(page.items); looked += len(page.items)
             todo = [ev for ev in page.items if len(ev.markets) >= M and str(ev.id) not in ids
                     and (ev.schedule.start_time or not a.games_only)]

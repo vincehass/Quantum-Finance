@@ -28,6 +28,11 @@ class ModelBank:
             self.models[name], self.meta[name] = WorldModel.load(f)
 
     @property
+    def bar_seconds(self) -> float:
+        """Bar length the checkpoints were trained on."""
+        return float(next(iter(self.meta.values()), {}).get("bar_seconds", 60.0))
+
+    @property
     def names(self) -> list[str]:
         return list(self.models)
 

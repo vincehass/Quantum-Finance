@@ -79,6 +79,7 @@ class State:
         self.feed = None
         self.recorder = None
         if self.mode == "live":
+            self.hub.bar_seconds = self.bank.bar_seconds
             from ..data.polymarket_source import LiveFeed
             from ..data.store import Recorder
             self.recorder = Recorder(env("QPM_STORE", str(ROOT / "data_store")))

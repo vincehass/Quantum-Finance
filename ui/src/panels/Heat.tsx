@@ -23,8 +23,8 @@ export function Heat({ values, labels, long, fmt, color, text = true, blocks, ti
     <div ref={ref} onMouseLeave={() => setHot(null)}>
       <svg width="100%" height={top + n * h + 4} style={{ display: "block" }} role="img" aria-label="Heatmap">
         {labels.map((l, i) => <g key={i} fill="#8A94A3" fontSize={text ? 11 : 9}>
-          <text x={left - 5} y={top + (i + 0.5) * h + 3.5} textAnchor="end">{l}</text>
-          {text && <text x={left + (i + 0.5) * s} y={14} textAnchor="middle">{l}</text>}</g>)}
+          <text x={left - 5} y={top + (i + 0.5) * h + 3.5} textAnchor="end">{l.slice(0, 8)}</text>
+          {text && <text x={left + (i + 0.5) * s} y={14} textAnchor="middle">{l.slice(0, 9)}</text>}</g>)}
         {values.map((row, i) => row.map((v, j) => {
           const gi = blocks ? Math.floor(i / blocks) * 2 : 0, gj = blocks ? Math.floor(j / blocks) * 2 : 0;
           return (

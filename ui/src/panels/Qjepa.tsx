@@ -84,7 +84,7 @@ export function Qjepa() {
     <>
       {head}
       <div className="bar">
-        <span className="seg">{f.markets.map((id, i) => <button key={id} className={i === m ? "on" : ""} onClick={() => setFocus(group, { market: id })}>{short(metas[id]?.ticker ?? id)}</button>)}</span>
+        <span className="seg">{f.markets.map((id, i) => <button key={id} className={i === m ? "on" : ""} onClick={() => setFocus(group, { market: id })}>{short(metas[id]?.ticker ?? id).slice(0, 12)}</button>)}</span>
         <span>MID <b className="hi">{pct(f.mid[m])}</b></span><span>FAIR <b className="cy">{pct(r.fair)}</b></span>
         <span title="The model's own mean before shrinking">RAW {pct(r.raw)}</span><span>P(UP) {pct(r.p_up, 0)}%</span>
         <span className="dim" title="Lower bound on how much of the predicted move came true on held-out events. 0 means do not trade on it.">TRUST {f.shrink.toFixed(2)}</span>

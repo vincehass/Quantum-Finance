@@ -103,9 +103,9 @@ function onCatalogue(m: { clusters: Cluster[]; metas: Meta[] }) {
   const live = new Set(m.metas.map((x) => x.market_id));
   const keep = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => live.has(k)));
   const focus = { ...s.focus };
-  // Prefer an event with time left, so that a panel does not open on one about to settle.
-  const pick = [...m.clusters].filter((c) => c.forecastable).sort((a, b) => b.end_ts - a.end_ts);
-  const start = pick[Math.min(2, pick.length - 1)] ?? m.clusters[0];
+  // Live: the most traded event. Replay: one with time left, not one about to settle.
+  const pick = [...m.clusters].filter((c) => c.forecastable).sort((a, b) => (a.source === "polymarket" ? 0 : b.end_ts - a.end_ts));
+  const start = pick[pick[0]?.source === "polymarket" ? 0 : Math.min(2, pick.length - 1)] ?? m.clusters[0];
   for (const g of ["A", "B", "C"] as Group[]) {
     if (!clusters[focus[g].cluster] && start) focus[g] = { cluster: start.cluster_id, market: start.markets[0] };
   }

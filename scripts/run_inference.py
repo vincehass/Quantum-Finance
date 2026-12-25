@@ -42,7 +42,8 @@ def main():
     p.add_argument("--runs", default="checkpoints")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
-    hub = Hub()
+    bank = ModelBank(a.runs, a.trained_on, a.seed)
+    hub = Hub(bank.bar_seconds)
     if a.live:
         from qpm.data.polymarket_source import LiveFeed
         feed = LiveFeed(hub, max_events=5, tag=a.tag)
@@ -53,7 +54,6 @@ def main():
         asyncio.run(load())
     else:
         ReplayFeed(hub, synthetic_stream(5), warmup=90).prime()
-    bank = ModelBank(a.runs, a.trained_on, a.seed)
     if a.prior not in bank.models:
         raise SystemExit(f"No checkpoint for {a.prior}. Run: python scripts/train_qjepa.py --prior {a.prior}")
     eng = Engine(hub, bank, K=a.samples, steps=a.steps)

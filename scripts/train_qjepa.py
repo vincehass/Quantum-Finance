@@ -24,7 +24,7 @@ from qpm.model.world_model import ModelConfig, WorldModel
 
 def load_episodes(a):
     if a.data:
-        return load_episodes(a.data)
+        return [e for f in a.data for e in load_episodes(f)]
     return make_dataset(a.episodes, seed=a.data_seed, efficiency=a.regime)
 
 
@@ -35,7 +35,8 @@ def main():
     p.add_argument("--regime", choices=["lagged", "null"], default="lagged")
     p.add_argument("--episodes", type=int, default=6000)
     p.add_argument("--data-seed", type=int, default=11)
-    p.add_argument("--data", help="episodes from build_dataset.py instead of synthetic ones")
+    p.add_argument("--data", nargs="+", help="episodes from build_dataset.py instead of synthetic ones")
+    p.add_argument("--name", help="checkpoint prefix for --data")
     p.add_argument("--stride", type=int, default=8)
     p.add_argument("--steps", type=int, default=2500)
     p.add_argument("--batch", type=int, default=256)
@@ -53,7 +54,7 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.data:
-        a.regime = Path(a.data).stem      # names the checkpoints after the dataset
+        a.regime = a.name or Path(a.data[0]).stem      # names the checkpoints after the dataset
     episodes = load_episodes(a)
     tr, va, te = split_episodes(episodes, 0.85, 0.075)
     wtr, wva, wte = windows(tr, a.stride), windows(va, a.stride), windows(te, a.stride)

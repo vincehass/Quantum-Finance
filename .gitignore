@@ -9,3 +9,5 @@ data_store/
 .env
 *.log
 runs/
+/data/
+*.egg-info/
