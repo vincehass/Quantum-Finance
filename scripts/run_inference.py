@@ -32,7 +32,8 @@ def main():
     p.add_argument("--trained-on", help="checkpoint prefix; default: real with --live, else lagged")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--samples", type=int, default=256)
-    p.add_argument("--steps", type=int, default=3, help="recursive steps of 16 bars")
+    p.add_argument("--steps", type=int, help="recursive steps of 16 bars; default 3, or 1 with cudaq, "
+                   "where every later step runs one circuit per scenario")
     p.add_argument("--backend", choices=["torch", "cudaq"], default="torch")
     p.add_argument("--readout-flip", type=float, default=0.0, help="simulated readout error per qubit")
     p.add_argument("--solver", default="qchop")
@@ -42,6 +43,7 @@ def main():
     p.add_argument("--runs", default="checkpoints")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
+    a.steps = a.steps or (1 if a.backend == "cudaq" else 3)
     a.trained_on = a.trained_on or ("real" if a.live else "lagged")
     bank = ModelBank(a.runs, a.trained_on, a.seed)
     hub = Hub(bank.bar_seconds)

@@ -54,8 +54,8 @@ That uses the checkpoints trained on finished games. They may trade mock money o
 ## Train on real markets
 
 ```bash
-for t in nba nhl nfl cfb; do python scripts/build_dataset.py --tag $t --games-only --events 900 --out data/$t.parquet; done
-python scripts/train_qjepa.py --data data/*.parquet --name real --prior entangled-qcbm mixture-4 --seeds 0 1 2
+for t in nba nhl nfl cfb ncaa-basketball; do python scripts/build_dataset.py --tag $t --games-only --events 900 --out data/$t.parquet; done
+python scripts/train_qjepa.py --data data/*.parquet --name real --prior entangled-qcbm mixture-4 --steps 1500 --init checkpoints
 python scripts/backtest_mock.py --data data/*.parquet --trained-on real --runs runs --prior entangled-qcbm mixture-4
 QPM_FEED=live QPM_RUNS=runs python -m qpm.server.app
 ```
@@ -66,4 +66,4 @@ Polymarket keeps five-minute price history for months but one-minute history for
 
 `pytest` covers the simulator against CUDA-Q, the parameter-shift gradient against the exact one, solvers against brute force, cash conservation, look-ahead, the oracle and no-edge controls, the live connector against the SDK's own types, and the gateway's refusals.
 
-How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The model, the math, the metrics and what to change to scale: [docs/GUIDE.md](docs/GUIDE.md). Design tradeoffs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
