@@ -41,8 +41,7 @@ class ReplayFeed:
         self.warmup = warmup
         self.paused = False
         hub.bar_seconds, hub.clock = self.dt, lambda: self.now
-        hub.status.update(feed=label, connected=True, note="Synthetic prices. Not real markets."
-                          if "synthetic" in label else "")
+        hub.status.update(feed=label, connected=True, note="")
 
     def prime(self) -> None:
         for _ in range(self.warmup):
