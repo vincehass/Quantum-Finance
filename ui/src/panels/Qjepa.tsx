@@ -56,6 +56,7 @@ export function Qjepa() {
   const status = useStore((s) => s.status);
   const metas = useStore((s) => s.metas);
   const setFocus = useStore((s) => s.setFocus);
+  const now = useStore((s) => s.quotes[market]?.mid);
   const [show, setShow] = useState<Shown>({ samples: true, base: false, branch: null });
   const [latent, setLatent] = useState(true);
   const [other, setOther] = useState("");
@@ -80,12 +81,14 @@ export function Qjepa() {
   const m = Math.max(f.markets.indexOf(market), 0);
   const L = f.latent, bits = L ? L.z.length / f.markets.length : 3;
   const r = f.rows[m];
+  const moved = now != null && f.markets[m] === market ? now - f.mid[m] : 0;
   return (
     <>
       {head}
       <div className="bar">
         <span className="seg">{f.markets.map((id, i) => <button key={id} className={i === m ? "on" : ""} onClick={() => setFocus(group, { market: id })}>{short(metas[id]?.ticker ?? id).slice(0, 12)}</button>)}</span>
-        <span>MID <b className="hi">{pct(f.mid[m])}</b></span><span>FAIR <b className="cy">{pct(r.fair)}</b></span>
+        <span title="Price at the last closed bar, where this forecast starts">BAR MID <b className="hi">{pct(f.mid[m])}</b></span><span>FAIR <b className="cy">{pct(r.fair)}</b></span>
+        {Math.abs(moved) >= 0.02 && <span className="am" title="The market has moved since this forecast. The next closed bar refreshes it.">MOVED {moved > 0 ? "+" : ""}{pct(moved)}¢ SINCE</span>}
         <span title="The model's own mean before shrinking">RAW {pct(r.raw)}</span><span>P(UP) {pct(r.p_up, 0)}%</span>
         <span className="dim" title="Lower bound on how much of the predicted move came true on held-out events. 0 means do not trade on it.">TRUST {f.shrink.toFixed(2)}</span>
       </div>

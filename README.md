@@ -8,7 +8,7 @@ Forecasts groups of linked Polymarket markets with a small quantum prior, sizes 
 
 **It cannot place a real order.** There is no wallet code, no key is read, and the live adapter refuses every call.
 
-Read [docs/RESULTS.md](docs/RESULTS.md) before trusting any forecast. In short: on synthetic markets the model learns which markets move together, it does not beat the market price, and the calibrated strategy stays in cash.
+Read [docs/RESULTS.md](docs/RESULTS.md) before trusting any forecast. In short: the forecasts clearly beat assuming that prices stay put, but no model has shown a trading edge. On simulated markets entanglement helps the quantum prior, and a small classical mixture still beats it. On about 1,600 finished games the priors tie, and mock profit cannot be told apart from zero.
 
 ## Run it
 
@@ -27,7 +27,7 @@ That starts a synthetic replay using the checkpoints in `checkpoints/`. For real
 QPM_FEED=live QPM_TAG=sports python -m qpm.server.app
 ```
 
-A model trained on synthetic data forecasts live prices but is not allowed to trade on them.
+That uses the checkpoints trained on finished games. They may trade mock money on sports only. A model trained on synthetic data, or on another kind of market, forecasts live prices but is not allowed to trade on them.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -36,7 +36,7 @@ A model trained on synthetic data forecasts live prices but is not allowed to tr
 | `QPM_REGIME` | `lagged` | Replay with a planted edge, or `null` for none |
 | `QPM_SPEED` | `0.5` | Replay bars per second |
 | `QPM_CASH` | `10000` | Mock bankroll |
-| `QPM_RUNS`, `QPM_TRAINED_ON` | `checkpoints`, `lagged` | Checkpoint folder and prefix |
+| `QPM_RUNS`, `QPM_TRAINED_ON` | `checkpoints`; `lagged`, or `real` when live | Checkpoint folder and prefix |
 | `QPM_CUDAQ_TARGET` | CPU | For example `nvidia` on a GPU machine |
 
 ## Scripts
@@ -57,7 +57,7 @@ A model trained on synthetic data forecasts live prices but is not allowed to tr
 for t in nba nhl nfl cfb; do python scripts/build_dataset.py --tag $t --games-only --events 900 --out data/$t.parquet; done
 python scripts/train_qjepa.py --data data/*.parquet --name real --prior entangled-qcbm mixture-4 --seeds 0 1 2
 python scripts/backtest_mock.py --data data/*.parquet --trained-on real --runs runs --prior entangled-qcbm mixture-4
-QPM_FEED=live QPM_RUNS=runs QPM_TRAINED_ON=real python -m qpm.server.app
+QPM_FEED=live QPM_RUNS=runs python -m qpm.server.app
 ```
 
 Polymarket keeps five-minute price history for months but one-minute history for only about two weeks, so real datasets use five-minute bars. Past order books are not public, so they assume a 2-cent spread. Leave `scripts/record.py` running to collect real ones. Markets are picked by final volume, which is a mild look-ahead in the choice of markets, not in prices.

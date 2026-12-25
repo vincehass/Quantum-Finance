@@ -19,6 +19,10 @@ COLS = [("energy_score", "Energy score", 3), ("energy_score_shuffled", "Markets 
         ("variogram", "Variogram", 3), ("corr_error", "Correlation error", 3), ("drift_corr", "Drift correlation", 3)]
 
 
+def usd(x):
+    return f"{'-' if round(x) < 0 else ''}${abs(x):,.0f}"
+
+
 def spread(xs, d):
     xs = np.asarray(xs, float)
     return f"{xs.mean():.{d}f}" + (f" ± {xs.std(ddof=1):.{d}f}" if len(xs) > 1 else "")
@@ -77,8 +81,8 @@ def main():
               "| Test markets | Model | Seed | Solver | Edge trust | Trades | PnL | 95% interval | Max drawdown | Brier gain ×10⁴ [95%] |", "|---|---|---|---|---|---|---|---|---|---|"]
         for r in sorted(bt, key=lambda r: (r["regime"], r["prior"] == "oracle", r["prior"], r["shrink"], r["seed"])):
             c, g = r["account"], r["forecast"]
-            L.append(f"| {r['regime']} | {NAMES.get(r['prior'], r['prior'].title())} | {r['seed']} | {r['solver_name']} | {r['shrink']:.2f} | {c['trades']} | ${c['pnl']:,.0f} | "
-                     f"${c['pnl_ci'][0]:,.0f} to ${c['pnl_ci'][1]:,.0f} | {c['max_drawdown']:.1%} | {g['brier_gain'] * 1e4:+.1f} [{g['brier_gain_ci'][0] * 1e4:+.1f}, {g['brier_gain_ci'][1] * 1e4:+.1f}] |")
+            L.append(f"| {r['regime']} | {NAMES.get(r['prior'], r['prior'].title())} | {r['seed']} | {r['solver_name']} | {r['shrink']:.2f} | {c['trades']} | {usd(c['pnl'])} | "
+                     f"{usd(c['pnl_ci'][0])} to {usd(c['pnl_ci'][1])} | {c['max_drawdown']:.1%} | {g['brier_gain'] * 1e4:+.1f} [{g['brier_gain_ci'][0] * 1e4:+.1f}, {g['brier_gain_ci'][1] * 1e4:+.1f}] |")
         L.append("")
     L += ["## Reading the columns", "",
           "- **Energy score**: distance between the sampled futures and what happened, over all four markets and 16 bars.",

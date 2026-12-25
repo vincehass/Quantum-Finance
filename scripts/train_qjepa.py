@@ -86,7 +86,8 @@ def main():
                    "seconds": time.time() - t0, "history": hist, "config": config_dict(mc, tc)}
             name = f"{a.regime}_{prior}{'_shift' if a.gradient == 'shift' else ''}_s{seed}"
             m.save(out / f"{name}.pt", regime=a.regime, source="polymarket" if a.data else "synthetic",
-                   bar_seconds=episodes[0].dt, seed=seed, calibration=cal, test=res["test"])
+                   bar_seconds=episodes[0].dt, seed=seed,
+                   categories=sorted({e.category for e in episodes}) if a.data else [], calibration=cal, test=res["test"])
             (out / f"{name}.json").write_text(json.dumps(res, indent=1))
             log(json.dumps({"done": name, "seconds": round(res["seconds"]), "val_energy": res["val"]["energy_score"], **res["test"], **cal}))
 

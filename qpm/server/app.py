@@ -75,7 +75,7 @@ class State:
         self.hub = Hub()
         self.mode = env("QPM_FEED", "replay")
         self.regime = env("QPM_REGIME", "lagged")
-        self.bank = ModelBank(env("QPM_RUNS", str(ROOT / "checkpoints")), env("QPM_TRAINED_ON", "lagged"))
+        self.bank = ModelBank(env("QPM_RUNS", str(ROOT / "checkpoints")), env("QPM_TRAINED_ON", "real" if env("QPM_FEED", "replay") == "live" else "lagged"))
         self.feed = None
         self.recorder = None
         if self.mode == "live":

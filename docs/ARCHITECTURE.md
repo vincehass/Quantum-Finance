@@ -31,7 +31,9 @@ Scheduled events are given directly to the prior and predictor. Without that, th
 
 **Qubit count.** Three bits per market gives 12 qubits for four markets and 4,096 amplitudes. Eight markets would need 24 qubits and 16.8 million amplitudes per observation, which is out of reach for this batch size on a CPU and heavy on a GPU. Larger events are better split into overlapping groups of four.
 
-**Scarce history.** Four hundred events overfit. About 4,000 were needed before correlations were learned. Polymarket has far fewer clean, repeating four-market events outside sports, and past order books are not public. So: train on synthetic markets first, start the recorder now, and begin with sports.
+**Scarce history.** On synthetic markets, 400 events overfit and about 4,000 were needed before correlations were learned. Five leagues give about 1,600 usable finished games. So training starts from a synthetic checkpoint and continues on real games (`--init`), which lowered validation error against training from scratch. Past order books are not public, so start the recorder now.
+
+**Which side is YES.** Polymarket lists a spread for the favourite, who may be either team. Taken as listed, moneyline and spread correlate at -0.11 on average in NBA games. Quoted from the moneyline team's side, they correlate at +0.85. The connector swaps the two tokens where needed, so the model sees one consistent sign.
 
 **Latency.** See `scripts/run_inference.py` for figures on your machine. On a 4-core CPU, one 16-bar forecast with 256 scenarios takes about 10 ms and three recursive horizons about 400 ms. Prices move faster than a CPU Q-CHOP solve (about 2.5 s), so the allocator suits minutes, not milliseconds.
 
@@ -58,7 +60,7 @@ Scheduled events are given directly to the prior and predictor. Without that, th
 
 ## Roadmap
 
-1. **Done:** data layer, model, allocator, mock engine, terminal.
-2. **Next:** record live books, build a sports dataset, retrain, rerun the comparison on real events.
+1. **Done:** data layer, model, allocator, mock engine, terminal, first comparison on finished games.
+2. **Next:** record live books, then retrain and rerun the comparison with real spreads and depth.
 3. **Then:** paper trade live prices until the graduation checks have enough settled events.
 4. **On hold until you approve it:** live execution. It needs a geoblock check, vault credentials, order signing through the SDK, and fill and settlement reconciliation.

@@ -50,7 +50,7 @@ async def live(eng, a):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--prior", default="entangled-qcbm")
-    p.add_argument("--trained-on", default="lagged")
+    p.add_argument("--trained-on", help="checkpoint prefix; default: real with --live, else lagged")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--runs", default="checkpoints")
     p.add_argument("--solver", default="exact")
@@ -63,6 +63,7 @@ def main():
     p.add_argument("--store", default="data_store")
     p.add_argument("--out", default="runs/paper.json")
     a = p.parse_args()
+    a.trained_on = a.trained_on or ("real" if a.live else "lagged")
     bank = ModelBank(a.runs, a.trained_on, a.seed)
     hub = Hub(bank.bar_seconds)
     feed = None

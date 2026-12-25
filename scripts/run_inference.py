@@ -29,7 +29,7 @@ def timed(fn, n=20):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--prior", default="entangled-qcbm")
-    p.add_argument("--trained-on", default="lagged")
+    p.add_argument("--trained-on", help="checkpoint prefix; default: real with --live, else lagged")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--samples", type=int, default=256)
     p.add_argument("--steps", type=int, default=3, help="recursive steps of 16 bars")
@@ -42,6 +42,7 @@ def main():
     p.add_argument("--runs", default="checkpoints")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
+    a.trained_on = a.trained_on or ("real" if a.live else "lagged")
     bank = ModelBank(a.runs, a.trained_on, a.seed)
     hub = Hub(bank.bar_seconds)
     if a.live:

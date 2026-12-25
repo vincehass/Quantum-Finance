@@ -63,12 +63,15 @@ class Engine:
         self.log.append({"ts": self.hub.clock(), "level": level, "text": text})
 
     # ------------------------------------------------------------- forecasts
-    def trust(self, name: str) -> float:
+    def trust(self, name: str, category: str | None = None) -> float:
         """Edge shrinkage measured on synthetic data says nothing about real
-        markets, so a synthetic checkpoint may forecast live but not trade."""
+        markets, so a synthetic checkpoint may forecast live but not trade. The
+        same goes for a kind of market the checkpoint was never trained on."""
         meta = self.bank.meta.get(name, {})
         feed = self.hub.status.get("feed", "")
         if "polymarket" in feed and meta.get("source", "synthetic") != "polymarket":
+            return 0.0
+        if category and meta.get("categories") and category not in meta["categories"]:
             return 0.0
         return float(self.bank.models[name].edge_shrink)
 
@@ -79,7 +82,7 @@ class Engine:
             return None
         t0 = time.perf_counter()
         f = forecast(self.bank.models[name], name, cid, self.hub.clusters[cid].markets, ctx, K or self.K,
-                     steps or self.steps, self.trust(name))
+                     steps or self.steps, self.trust(name, self.hub.clusters[cid].category))
         self.infer_ms.append((time.perf_counter() - t0) * 1000)
         return f
 

@@ -1,0 +1,121 @@
+{
+ "prior": "entangled-qcbm",
+ "seed": 0,
+ "regime": "real",
+ "gradient": "ideal",
+ "test": {
+  "energy_score": 3.129362461477721,
+  "energy_score_shuffled": 3.1284425660866457,
+  "energy_score_no_change": 4.101625442504883,
+  "variogram": 1.6970593929290771,
+  "variogram_shuffled": 1.7257136106491089,
+  "joint_bits": 3.959311074473327,
+  "joint_bits_shuffled": 4.1961484992801,
+  "spread_ratio": 0.859741747379303,
+  "drift_mse_ratio": 1.0156434774398804,
+  "drift_corr": 0.11804054185599536,
+  "corr_error": 0.18371470272541046
+ },
+ "val": {
+  "energy_score": 2.8182568334424314,
+  "energy_score_shuffled": 2.817405017007807,
+  "energy_score_no_change": 3.7056493759155273,
+  "variogram": 1.6136691570281982,
+  "variogram_shuffled": 1.6457706689834595,
+  "joint_bits": 4.0600376976080295,
+  "joint_bits_shuffled": 4.226822766940017,
+  "spread_ratio": 0.9197826981544495,
+  "drift_mse_ratio": 1.022105097770691,
+  "drift_corr": 0.10701741347364097,
+  "corr_error": 0.19416384398937225
+ },
+ "calibration": {
+  "slope": 0.3525724709033966,
+  "se": 0.07271612767923295,
+  "shrink": 0.2071402155449307
+ },
+ "readout_loss": 0.18111494183540344,
+ "prior_params": 4610,
+ "seconds": 462.23908376693726,
+ "history": [
+  {
+   "step": 0,
+   "energy": 0.0,
+   "reg": 3.7533299922943115,
+   "sec": 0.0
+  },
+  {
+   "step": 250,
+   "energy": 0.4549059569835663,
+   "reg": 1.2478139400482178,
+   "sec": 40.9
+  },
+  {
+   "step": 500,
+   "energy": 0.4283764064311981,
+   "reg": 1.3477799892425537,
+   "sec": 140.7
+  },
+  {
+   "step": 750,
+   "energy": 0.45848917961120605,
+   "reg": 1.148555040359497,
+   "sec": 234.9
+  },
+  {
+   "step": 1000,
+   "energy": 0.4545448422431946,
+   "reg": 1.2116224765777588,
+   "sec": 323.6
+  },
+  {
+   "step": 1250,
+   "energy": 0.4504070281982422,
+   "reg": 0.9118497371673584,
+   "sec": 383.3
+  },
+  {
+   "step": 1499,
+   "energy": 0.4414929151535034,
+   "reg": 1.0737080574035645,
+   "sec": 449.4
+  }
+ ],
+ "config": {
+  "model": {
+   "prior": "entangled-qcbm",
+   "markets": 4,
+   "bits": 3,
+   "layers": 4,
+   "d_market": 8,
+   "hidden": 64,
+   "local_codes": true,
+   "window": 16
+  },
+  "train": {
+   "steps": 1500,
+   "batch": 256,
+   "K": 16,
+   "K_prior": 64,
+   "warm_encoder": 200,
+   "warm_prior": 200,
+   "lr_encoder": 0.0003,
+   "lr_encoder_late": 0.0001,
+   "lr": 0.001,
+   "lr_prior": 0.005,
+   "pair_weight": 0.0,
+   "near_fraction": 0.5,
+   "lam_reg": 0.6666666666666666,
+   "beta": 0.5,
+   "readout_steps": 3000,
+   "readout_lr": 0.002,
+   "seed": 0,
+   "gradient": "ideal",
+   "shots": 512,
+   "shift_obs": 8,
+   "shift_coords": 12,
+   "readout_flip": 0.0,
+   "log_every": 250
+  }
+ }
+}
