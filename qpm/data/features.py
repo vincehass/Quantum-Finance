@@ -92,6 +92,9 @@ def windows(episodes: list[Episode], stride: int = 4) -> WindowSet:
                      np.stack(an).astype(np.float32), np.array(ei), np.array(ti))
 
 
+REAL_SPLIT = (0.70, 0.15)      # train and validation shares for real events, the rest is the test set
+
+
 def split_episodes(episodes: list[Episode], train=0.7, val=0.15):
     """Chronological and event-disjoint. Training events that end after the
     first validation event starts are purged, and likewise for validation."""

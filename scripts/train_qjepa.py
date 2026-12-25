@@ -13,7 +13,7 @@ from pathlib import Path
 
 import torch
 
-from qpm.data.features import split_episodes, windows
+from qpm.data.features import REAL_SPLIT, split_episodes, windows
 from qpm.data.store import load_episodes
 from qpm.data.synthetic import make_dataset
 from qpm.model.evaluate import drift, edge_shrinkage, evaluate
@@ -22,7 +22,7 @@ from qpm.model.trainer import TrainConfig, config_dict, predict_paths, train_rea
 from qpm.model.world_model import ModelConfig, WorldModel
 
 
-def load_episodes(a):
+def dataset(a):
     if a.data:
         return [e for f in a.data for e in load_episodes(f)]
     return make_dataset(a.episodes, seed=a.data_seed, efficiency=a.regime)
@@ -55,8 +55,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if a.data:
         a.regime = a.name or Path(a.data[0]).stem      # names the checkpoints after the dataset
-    episodes = load_episodes(a)
-    tr, va, te = split_episodes(episodes, 0.85, 0.075)
+    episodes = dataset(a)
+    # Real data is scarce, so it uses the same 70/15/15 split as backtest_mock.py --data.
+    # The backtest must never trade an event that trained or calibrated the model.
+    tr, va, te = split_episodes(episodes, *(REAL_SPLIT if a.data else (0.85, 0.075)))
     wtr, wva, wte = windows(tr, a.stride), windows(va, a.stride), windows(te, a.stride)
     print(json.dumps({"episodes": [len(tr), len(va), len(te)], "windows": [len(wtr), len(wva), len(wte)]}), flush=True)
     for prior in a.prior:
@@ -73,14 +75,14 @@ def main():
             cal = edge_shrinkage(*drift(predict_paths(m, wva), wva), wva.episode)
             m.edge_shrink.fill_(cal["shrink"])
             res = {"prior": prior, "seed": seed, "regime": a.regime, "gradient": a.gradient,
-                   "test": evaluate(m, wte), "calibration": cal, "readout_loss": readout,
+                   "test": evaluate(m, wte), "val": evaluate(m, wva), "calibration": cal, "readout_loss": readout,
                    "prior_params": sum(q.numel() for q in m.prior.parameters()) if m.prior else 0,
                    "seconds": time.time() - t0, "history": hist, "config": config_dict(mc, tc)}
             name = f"{a.regime}_{prior}{'_shift' if a.gradient == 'shift' else ''}_s{seed}"
             m.save(out / f"{name}.pt", regime=a.regime, source="polymarket" if a.data else "synthetic",
                    bar_seconds=episodes[0].dt, seed=seed, calibration=cal, test=res["test"])
             (out / f"{name}.json").write_text(json.dumps(res, indent=1))
-            log(json.dumps({"done": name, "seconds": round(res["seconds"]), **res["test"], **cal}))
+            log(json.dumps({"done": name, "seconds": round(res["seconds"]), "val_energy": res["val"]["energy_score"], **res["test"], **cal}))
 
 
 if __name__ == "__main__":

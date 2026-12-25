@@ -17,7 +17,7 @@ from pathlib import Path
 import torch
 
 from qpm.alloc.solvers import SOLVERS
-from qpm.data.features import split_episodes
+from qpm.data.features import REAL_SPLIT, split_episodes
 from qpm.data.store import load_episodes
 from qpm.data.synthetic import make_dataset
 from qpm.model.world_model import WorldModel
@@ -45,7 +45,7 @@ def main():
         torch.set_num_threads(a.threads)
     if a.data:
         a.regime = "real"
-        eps = split_episodes([e for f in a.data for e in load_episodes(f)], 0.7, 0.15)[2]
+        eps = split_episodes([e for f in a.data for e in load_episodes(f)], *REAL_SPLIT)[2]
     else:
         eps = make_dataset(a.events, seed=a.data_seed, efficiency=a.regime)
     out = Path(a.out)
@@ -68,7 +68,8 @@ def main():
             r |= {"prior": prior, "seed": seed, "regime": a.regime, "trained_on": a.trained_on,
                   "solver_name": a.solver, "shrink": getattr(fc, "shrink", 1.0)}
             r.pop("fills")
-            (out / f"{a.regime}_{prior}_s{seed}_{a.solver}{"" if a.shrink is None else f"_trust{a.shrink:g}"}.json").write_text(json.dumps(r))
+            tag = "" if a.shrink is None else f"_trust{a.shrink:g}"
+            (out / f"{a.regime}_{prior}_s{seed}_{a.solver}{tag}.json").write_text(json.dumps(r))
             c, g = r["account"], r["forecast"]
             lo, hi = c["pnl_ci"]
             ci = "[" + ", ".join(f"{x * 1e4:+.1f}" for x in g["brier_gain_ci"]) + "]"
