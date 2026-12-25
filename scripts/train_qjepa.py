@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import pickle
 import time
 from pathlib import Path
 
 import torch
 
 from qpm.data.features import split_episodes, windows
+from qpm.data.store import load_episodes
 from qpm.data.synthetic import make_dataset
 from qpm.model.evaluate import drift, edge_shrinkage, evaluate
 from qpm.model.priors import PRIORS
@@ -24,8 +24,7 @@ from qpm.model.world_model import ModelConfig, WorldModel
 
 def load_episodes(a):
     if a.data:
-        with open(a.data, "rb") as f:   # written by scripts/build_dataset.py on this machine
-            return pickle.load(f)
+        return load_episodes(a.data)
     return make_dataset(a.episodes, seed=a.data_seed, efficiency=a.regime)
 
 
@@ -53,7 +52,10 @@ def main():
         torch.set_num_threads(a.threads)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    tr, va, te = split_episodes(load_episodes(a), 0.85, 0.075)
+    if a.data:
+        a.regime = Path(a.data).stem      # names the checkpoints after the dataset
+    episodes = load_episodes(a)
+    tr, va, te = split_episodes(episodes, 0.85, 0.075)
     wtr, wva, wte = windows(tr, a.stride), windows(va, a.stride), windows(te, a.stride)
     print(json.dumps({"episodes": [len(tr), len(va), len(te)], "windows": [len(wtr), len(wva), len(wte)]}), flush=True)
     for prior in a.prior:
@@ -74,7 +76,8 @@ def main():
                    "prior_params": sum(q.numel() for q in m.prior.parameters()) if m.prior else 0,
                    "seconds": time.time() - t0, "history": hist, "config": config_dict(mc, tc)}
             name = f"{a.regime}_{prior}{'_shift' if a.gradient == 'shift' else ''}_s{seed}"
-            m.save(out / f"{name}.pt", regime=a.regime, seed=seed, calibration=cal, test=res["test"])
+            m.save(out / f"{name}.pt", regime=a.regime, source="polymarket" if a.data else "synthetic",
+                   bar_seconds=episodes[0].dt, seed=seed, calibration=cal, test=res["test"])
             (out / f"{name}.json").write_text(json.dumps(res, indent=1))
             log(json.dumps({"done": name, "seconds": round(res["seconds"]), **res["test"], **cal}))
 

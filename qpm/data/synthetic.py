@@ -55,6 +55,10 @@ NAMES = {
     "macro": ("Rate cut", "CPI below", "Recession", "Unemp up"),
     "multi": ("Cand 1", "Cand 2", "Cand 3", "Cand 4"),
 }
+# Ticker stems: cluster prefix, then one code per market (GAME-0004.HOME).
+STEMS = {"sports": "GAME", "politics": "SENATE", "macro": "FED", "multi": "RACE"}
+CODES = {"sports": ("HOME", "SPRD", "OVER", "STAR"), "politics": ("STA", "STB", "STC", "CTRL"),
+         "macro": ("CUT", "CPI", "RECES", "UNEMP"), "multi": ("C1", "C2", "C3", "C4")}
 
 
 @dataclass
@@ -76,6 +80,7 @@ class Episode:
     speed: np.ndarray            # (M,) reaction speed, 1 = efficient
     has_book: bool = True
     metas: list[MarketMeta] = field(default_factory=list)
+    title: str = ""
 
     @property
     def T(self) -> int:
@@ -167,9 +172,9 @@ def make_episode(rng: np.random.Generator, index: int, efficiency: str = "lagged
     t_idx = np.arange(T)
     ttc = np.array([min([c - t for c in cats if c > t], default=np.inf) for t in t_idx], float)
 
-    cid = f"{cat[:3].upper()}{index:04d}"
+    cid = f"{STEMS[cat]}-{index:04d}"
     start = start_ts + index * 900.0
-    metas = [MarketMeta(market_id=f"{cid}-{m}", ticker=f"{cid}-{m + 1}",
+    metas = [MarketMeta(market_id=f"{cid}-{m}", ticker=f"{cid}.{CODES[cat][m]}",
                         question=f"[Synthetic] {NAMES[cat][m]} ({cid})", category=cat, cluster_id=cid,
                         yes_asset=f"{cid}-{m}-Y", no_asset=f"{cid}-{m}-N", protocol="synthetic",
                         end_ts=start + T * dt, fee_rate=DEFAULT_TAKER_RATE[cat],
